@@ -1,0 +1,713 @@
+#include "daisy_seed.h"
+#include "../common/pack_format.h"
+#include "usb_dfu_qspi.h"
+
+#include <stm32h7xx_hal.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+using namespace daisy;
+
+// Defined in libDaisy src/sys/system.cpp in .backup_sram
+namespace daisy {
+extern volatile System::BootInfo boot_info;
+}
+
+namespace {
+
+// ============================================================================
+// Backup SRAM Two-Stage Handoff (Guarantees 100% Pristine Hardware on Jump)
+// ============================================================================
+struct BootScratch {
+    uint32_t magic;
+    uint8_t  slot;
+    uint8_t  pad[3];
+    uint32_t check;
+};
+
+constexpr uint32_t kScratchMagicBoot = 0x424F4F54u; // "BOOT"
+constexpr uint32_t kScratchMagicDfu  = 0x44465521u; // "DFU!"
+
+volatile BootScratch __attribute__((section(".backup_sram"))) g_scratch;
+
+void WriteScratch(uint32_t magic, uint8_t slot) {
+    g_scratch.magic = magic;
+    g_scratch.slot  = slot;
+    g_scratch.check = magic ^ (0xA55A0000u | slot);
+    __DSB();
+}
+
+bool ConsumeScratch(uint32_t& out_magic, uint8_t& out_slot) {
+    uint32_t m = g_scratch.magic;
+    uint8_t  s = g_scratch.slot;
+    uint32_t c = g_scratch.check;
+    if ((m == kScratchMagicBoot || m == kScratchMagicDfu) &&
+        c == (m ^ (0xA55A0000u | s))) {
+        g_scratch.magic = 0;
+        g_scratch.check = 0;
+        __DSB();
+        out_magic = m;
+        out_slot  = s;
+        return true;
+    }
+    return false;
+}
+
+// ============================================================================
+// Global Hardware & Menu Audio Engine
+// ============================================================================
+DaisySeed g_hw;
+
+struct VoiceStreamer {
+    const int16_t* pcm{nullptr};
+    uint32_t       samples{0};
+    uint32_t       pos_q1{0}; // Fixed-point index in half-samples (24 kHz -> 48 kHz = +1 per frame)
+    bool           active{false};
+};
+
+struct ToneBeep {
+    float    phase{0.0f};
+    float    inc{0.0f};
+    float    env{0.0f};
+    float    decay{0.9994f};
+};
+
+volatile VoiceStreamer g_voice;
+ToneBeep               g_tones[2];
+
+void TriggerTone(int idx, float freq_hz, float amp, float decay) {
+    __disable_irq();
+    g_tones[idx].phase = 0.0f;
+    g_tones[idx].inc   = freq_hz / 48000.0f;
+    g_tones[idx].env   = amp;
+    g_tones[idx].decay = decay;
+    __enable_irq();
+}
+
+void PlayAudioSlice(const tml::AudioSlice& slice) {
+    if (slice.offset == 0 || slice.samples == 0) return;
+    if (slice.offset + slice.samples * 2u > tml::kPackMaxEndOffset) return;
+    const auto* ptr = reinterpret_cast<const int16_t*>(tml::kQspiMappedBase + slice.offset);
+    __disable_irq();
+    g_voice.pcm     = ptr;
+    g_voice.samples = slice.samples;
+    g_voice.pos_q1  = 0;
+    g_voice.active  = true;
+    __enable_irq();
+}
+
+// Fast parabolic sine approximation (-pi..pi mapped to 0..1 phase)
+inline float FastSin(float p) {
+    float x = p - std::floor(p);      // 0..1
+    float s = (x < 0.5f) ? (x * 4.0f - 1.0f) : (3.0f - x * 4.0f); // triangle -1..1
+    return s * (1.5f - 0.5f * s * s); // smooth cubic sine-like wave
+}
+
+void BootMenuAudioCallback(AudioHandle::InputBuffer,
+                           AudioHandle::OutputBuffer out,
+                           size_t                    size) {
+    for (size_t i = 0; i < size; ++i) {
+        float sig = 0.0f;
+
+        // 1. Stream 24 kHz 16-bit PCM voice clip with 2x linear interpolation to 48 kHz
+        if (g_voice.active && g_voice.pcm) {
+            uint32_t q1  = g_voice.pos_q1;
+            uint32_t idx = q1 >> 1;
+            if (idx >= g_voice.samples) {
+                g_voice.active = false;
+            } else {
+                float s0 = static_cast<float>(g_voice.pcm[idx]) * (1.0f / 32768.0f);
+                float s1 = (idx + 1u < g_voice.samples)
+                               ? static_cast<float>(g_voice.pcm[idx + 1u]) * (1.0f / 32768.0f)
+                               : s0;
+                sig += ((q1 & 1u) ? 0.5f * (s0 + s1) : s0) * 0.82f;
+                g_voice.pos_q1 = q1 + 1u;
+            }
+        }
+
+        // 2. Add tactile UI synth chimes
+        for (int t = 0; t < 2; ++t) {
+            if (g_tones[t].env > 0.0002f) {
+                sig += FastSin(g_tones[t].phase) * g_tones[t].env;
+                g_tones[t].phase += g_tones[t].inc;
+                if (g_tones[t].phase >= 1.0f) g_tones[t].phase -= 1.0f;
+                g_tones[t].env *= g_tones[t].decay;
+            }
+        }
+
+        if (sig > 0.95f) sig = 0.95f;
+        if (sig < -0.95f) sig = -0.95f;
+        out[0][i] = sig;
+        out[1][i] = sig;
+    }
+}
+
+// ============================================================================
+// Minimal MPR121 Driver with Warm-Reset & Cold-Boot Finger Detection
+// ============================================================================
+constexpr uint8_t kMpr121Addr = 0x5A;
+
+void MprWrite(I2CHandle& i2c, uint8_t reg, uint8_t val) {
+    uint8_t buf[2] = {reg, val};
+    i2c.TransmitBlocking(kMpr121Addr, buf, 2, 10);
+}
+
+bool MprRead(I2CHandle& i2c, uint8_t reg, uint8_t* dst, uint16_t len) {
+    if (i2c.TransmitBlocking(kMpr121Addr, &reg, 1, 10) != I2CHandle::Result::OK) {
+        return false;
+    }
+    return i2c.ReceiveBlocking(kMpr121Addr, dst, len, 12) == I2CHandle::Result::OK;
+}
+
+void InitTouchI2c(I2CHandle& i2c) {
+    I2CHandle::Config cfg{};
+    cfg.mode           = I2CHandle::Config::Mode::I2C_MASTER;
+    cfg.periph         = I2CHandle::Config::Peripheral::I2C_1;
+    cfg.speed          = I2CHandle::Config::Speed::I2C_400KHZ;
+    cfg.pin_config.scl = Pin(PORTB, 8);
+    cfg.pin_config.sda = Pin(PORTB, 9);
+    i2c.Init(cfg);
+}
+
+void ResetI2c1Hardware() {
+    __HAL_RCC_I2C1_FORCE_RESET();
+    __NOP();
+    __NOP();
+    __HAL_RCC_I2C1_RELEASE_RESET();
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_8 | GPIO_PIN_9);
+}
+
+void ConfigureMpr121Fresh(I2CHandle& i2c) {
+    MprWrite(i2c, 0x80, 0x63); // Soft reset
+    System::Delay(5);
+    MprWrite(i2c, 0x5E, 0x00); // Stop mode
+
+    for (uint8_t i = 0; i < 12; ++i) {
+        uint8_t touch_th = (i == 1) ? 18 : 6;
+        uint8_t rel_th   = (i == 1) ? 10 : 3;
+        MprWrite(i2c, 0x41 + i * 2, touch_th);
+        MprWrite(i2c, 0x42 + i * 2, rel_th);
+    }
+
+    MprWrite(i2c, 0x2B, 0x01);
+    MprWrite(i2c, 0x2C, 0x01);
+    MprWrite(i2c, 0x2D, 0x0E);
+    MprWrite(i2c, 0x2E, 0x00);
+    MprWrite(i2c, 0x2F, 0x01);
+    MprWrite(i2c, 0x30, 0x01);
+    MprWrite(i2c, 0x31, 0x10);
+    MprWrite(i2c, 0x32, 0x04);
+    MprWrite(i2c, 0x33, 0x00);
+    MprWrite(i2c, 0x34, 0x00);
+    MprWrite(i2c, 0x35, 0x00);
+    MprWrite(i2c, 0x5B, 0x11);
+    MprWrite(i2c, 0x5C, 0x50); // CDC = 16uA, FFI = 10
+    MprWrite(i2c, 0x5D, 0x41); // CDT = 1us, SFI = 4, ESI = 2ms
+    MprWrite(i2c, 0x7D, 200);
+    MprWrite(i2c, 0x7E, 130);
+    MprWrite(i2c, 0x7F, 180);
+    MprWrite(i2c, 0x7B, 0x4B);
+    MprWrite(i2c, 0x7C, 0x00);
+    MprWrite(i2c, 0x5E, 0x8C); // Run all 12 electrodes
+}
+
+uint16_t ReadTouchMask(I2CHandle& i2c) {
+    uint8_t b[2] = {0, 0};
+    if (!MprRead(i2c, 0x00, b, 2)) return 0;
+    return static_cast<uint16_t>((b[0] | (static_cast<uint16_t>(b[1]) << 8)) & 0x0FFFu);
+}
+
+// Checks whether P10 & P11 are held across BOTH warm reset and cold power-up!
+bool CheckBootComboP10P11() {
+    constexpr uint16_t kCombo = (1u << 10) | (1u << 11);
+    I2CHandle i2c;
+    InitTouchI2c(i2c);
+
+    // 1. Warm-reset check BEFORE soft-resetting MPR121:
+    // If Daisy Seed was reset while 3V3 stayed live, MPR121 still has its active baseline!
+    uint8_t ecr = 0;
+    if (MprRead(i2c, 0x5E, &ecr, 1) && ((ecr & 0x0Fu) >= 12u)) {
+        uint16_t warm_mask = ReadTouchMask(i2c);
+        if ((warm_mask & kCombo) == kCombo) {
+            return true;
+        }
+    }
+
+    // 2. Fresh configure + Cold power-on raw filtered check:
+    // If fingers were already pressing P10+P11 during cold USB plug-in, auto-baseline
+    // would absorb the touch into baseline, BUT raw 10-bit Filtered Data (0x04..0x1B) on
+    // P10 & P11 drops substantially below untouched sibling pads P00..P09!
+    ConfigureMpr121Fresh(i2c);
+    System::Delay(35);
+
+    uint8_t raw[24] = {};
+    if (MprRead(i2c, 0x04, raw, 24)) {
+        uint16_t filt[12];
+        for (int i = 0; i < 12; ++i) {
+            filt[i] = static_cast<uint16_t>((raw[i * 2] | (raw[i * 2 + 1] << 8)) & 0x03FFu);
+        }
+        uint16_t lower[10];
+        for (int i = 0; i < 10; ++i) lower[i] = filt[i];
+        std::sort(lower, lower + 10);
+        uint16_t median = lower[6]; // Upper-middle untouched pad reference
+        if (median > 60 &&
+            (static_cast<int>(median) - static_cast<int>(filt[10])) > 24 &&
+            (static_cast<int>(median) - static_cast<int>(filt[11])) > 24) {
+            return true;
+        }
+    }
+
+    // 3. Brief 220 ms boot window for normal touch detection right after Reset release
+    uint32_t start = System::GetNow();
+    while ((System::GetNow() - start) < 220u) {
+        if ((ReadTouchMask(i2c) & kCombo) == kCombo) {
+            return true;
+        }
+        System::Delay(5);
+    }
+
+    ResetI2c1Hardware();
+    return false;
+}
+
+// Checks Daisy Seed physical BOOT button (PG3, active HIGH)
+bool IsDaisyBootButtonHeld() {
+    GPIO boot_btn;
+    boot_btn.Init(Pin(PORTG, 3), GPIO::Mode::INPUT, GPIO::Pull::NOPULL);
+    return boot_btn.Read();
+}
+
+// ============================================================================
+// Pack Manifest Validation & Wear-Leveled Active-Slot Journal
+// ============================================================================
+void EnsureQspiMemoryMapped() {
+    if (g_hw.qspi.GetConfig().mode != QSPIHandle::Config::Mode::MEMORY_MAPPED) {
+        QSPIHandle::Config cfg = g_hw.qspi.GetConfig();
+        cfg.mode = QSPIHandle::Config::Mode::MEMORY_MAPPED;
+        g_hw.qspi.Init(cfg);
+    }
+}
+
+const tml::PackHeader* GetValidPack() {
+    EnsureQspiMemoryMapped();
+    const auto* hdr = reinterpret_cast<const tml::PackHeader*>(
+        tml::kQspiMappedBase + tml::kPackBaseOffset);
+    if (hdr->magic != tml::kPackMagic || hdr->version != tml::kPackVersion) {
+        return nullptr;
+    }
+    if (hdr->slot_count != tml::kNumSlots) {
+        return nullptr;
+    }
+    uint32_t calc = tml::Crc32(hdr, sizeof(tml::PackHeader) - sizeof(uint32_t));
+    if (calc != hdr->header_crc32) {
+        return nullptr;
+    }
+    return hdr;
+}
+
+bool IsSlotValid(const tml::PackHeader* hdr, uint8_t slot) {
+    if (!hdr || slot >= tml::kNumSlots) return false;
+    const auto& s = hdr->slots[slot];
+    if ((s.flags & tml::kSlotFlagOccupied) == 0) return false;
+    if (s.fw_size < 16 || s.fw_offset < tml::kPackBaseOffset) return false;
+    if ((s.fw_offset + s.fw_size) > tml::kPackMaxEndOffset) return false;
+    uint32_t max_sz = (s.flags & tml::kSlotFlagQspiXip) ? tml::kQspiStageMaxBytes : tml::kSramMaxBytes;
+    return s.fw_size <= max_sz;
+}
+
+uint8_t FindFallbackSlot(const tml::PackHeader* hdr) {
+    if (IsSlotValid(hdr, hdr->default_slot)) return hdr->default_slot;
+    for (uint8_t i = 0; i < tml::kNumSlots; ++i) {
+        if (IsSlotValid(hdr, i)) return i;
+    }
+    return 0;
+}
+
+uint8_t LoadActiveSlot(const tml::PackHeader* hdr) {
+    EnsureQspiMemoryMapped();
+    const auto* words = reinterpret_cast<const uint32_t*>(
+        tml::kQspiMappedBase + tml::kJournalOffset);
+    constexpr size_t kCount = tml::kJournalBytes / sizeof(uint32_t);
+
+    uint8_t active = FindFallbackSlot(hdr);
+    for (size_t i = 0; i < kCount; ++i) {
+        uint32_t w = words[i];
+        if (w == 0xFFFFFFFFu) break;
+        uint8_t parsed = 0;
+        if (tml::ParseJournalWord(w, hdr->pack_id, parsed) && IsSlotValid(hdr, parsed)) {
+            active = parsed;
+        }
+    }
+    return active;
+}
+
+void SaveActiveSlot(const tml::PackHeader* hdr, uint8_t slot) {
+    EnsureQspiMemoryMapped();
+    const auto* words = reinterpret_cast<const uint32_t*>(
+        tml::kQspiMappedBase + tml::kJournalOffset);
+    constexpr size_t kCount = tml::kJournalBytes / sizeof(uint32_t);
+
+    // Check current tail entry — avoid writing if unchanged
+    size_t free_idx = kCount;
+    uint8_t last_slot = 0xFF;
+    for (size_t i = 0; i < kCount; ++i) {
+        if (words[i] == 0xFFFFFFFFu) {
+            free_idx = i;
+            break;
+        }
+        tml::ParseJournalWord(words[i], hdr->pack_id, last_slot);
+    }
+    if (last_slot == slot && free_idx < kCount && free_idx > 0) {
+        return;
+    }
+
+    uint32_t entry = tml::MakeJournalWord(hdr->pack_id, slot);
+    uint32_t write_off = tml::kJournalOffset + static_cast<uint32_t>(free_idx * sizeof(uint32_t));
+
+    if (free_idx >= kCount) {
+        // Journal sector full (after 1,024 switches) — erase 4 KB sector and write at index 0
+        g_hw.qspi.Erase(tml::kJournalOffset, tml::kJournalOffset + tml::kJournalBytes);
+        write_off = tml::kJournalOffset;
+    }
+
+    g_hw.qspi.Write(write_off, sizeof(entry), reinterpret_cast<uint8_t*>(&entry));
+    EnsureQspiMemoryMapped();
+    SCB_InvalidateDCache_by_Addr(
+        reinterpret_cast<uint32_t*>(tml::kQspiMappedBase + tml::kJournalOffset),
+        tml::kJournalBytes);
+}
+
+// ============================================================================
+// Firmware Loader & Clean Cortex-M7 Jump (BOOT_SRAM & BOOT_QSPI XIP)
+// ============================================================================
+bool StageQspiXipIfNeeded(const tml::SlotEntry& s) {
+    EnsureQspiMemoryMapped();
+    const auto* staged_ptr = reinterpret_cast<const uint8_t*>(
+        tml::kQspiMappedBase + tml::kQspiStageOffset);
+
+    // Fast CRC-32 check: if this exact BOOT_QSPI app is already at 0x90040000, boot in 0 ms!
+    if (tml::Crc32(staged_ptr, s.fw_size) == s.fw_crc32) {
+        return true;
+    }
+
+    // Copy from s.fw_offset -> 0x040000 in 4 KB chunks via SRAM buffer
+    if (g_hw.qspi.Erase(tml::kQspiStageOffset, tml::kQspiStageOffset + s.fw_size) !=
+        QSPIHandle::Result::OK) {
+        return false;
+    }
+
+    alignas(32) static uint8_t chunk[4096];
+    uint32_t remaining = s.fw_size;
+    uint32_t pos       = 0;
+    bool     led_state = false;
+
+    while (remaining > 0) {
+        uint32_t n = (remaining > sizeof(chunk)) ? sizeof(chunk) : remaining;
+        EnsureQspiMemoryMapped();
+        std::memcpy(chunk,
+                    reinterpret_cast<const void*>(tml::kQspiMappedBase + s.fw_offset + pos),
+                    n);
+
+        if (g_hw.qspi.Write(tml::kQspiStageOffset + pos, n, chunk) != QSPIHandle::Result::OK) {
+            return false;
+        }
+        pos       += n;
+        remaining -= n;
+        led_state = !led_state;
+        g_hw.SetLed(led_state);
+    }
+
+    g_hw.SetLed(false);
+    EnsureQspiMemoryMapped();
+    SCB_InvalidateDCache_by_Addr(
+        reinterpret_cast<uint32_t*>(tml::kQspiMappedBase + tml::kQspiStageOffset),
+        (s.fw_size + 31u) & ~31u);
+    return tml::Crc32(staged_ptr, s.fw_size) == s.fw_crc32;
+}
+
+[[noreturn]] void JumpToApplication(uint32_t vector_base) {
+    // Populate libDaisy BootInfo in Backup SRAM so apps see bootloader >= v6.1
+    boot_info.status  = System::BootInfo::Type::JUMP;
+    boot_info.data    = 0;
+    boot_info.version = System::BootInfo::Version::v6_1;
+
+    __disable_irq();
+
+    // Stop SysTick & libDaisy TIM2 microsecond timer
+    SysTick->CTRL = 0;
+    SysTick->LOAD = 0;
+    SysTick->VAL  = 0;
+    __HAL_RCC_TIM2_FORCE_RESET();
+    __HAL_RCC_TIM2_RELEASE_RESET();
+
+    // Clear all enabled & pending NVIC interrupts
+    for (int i = 0; i < 8; ++i) {
+        NVIC->ICER[i] = 0xFFFFFFFFu;
+        NVIC->ICPR[i] = 0xFFFFFFFFu;
+    }
+
+    // Flush & disable D-Cache and I-Cache so target app's System::Init() starts clean
+    SCB_CleanInvalidateDCache();
+    SCB_DisableDCache();
+    SCB_InvalidateICache();
+    SCB_DisableICache();
+    __DSB();
+    __ISB();
+
+    uint32_t initial_sp    = *reinterpret_cast<const uint32_t*>(vector_base);
+    uint32_t reset_handler = *reinterpret_cast<const uint32_t*>(vector_base + 4u);
+
+    SCB->VTOR = vector_base;
+    __DSB();
+    __ISB();
+
+    // Re-enable PRIMASK (Cortex-M resets with PRIMASK=0; startup code expects interrupts unmasked)
+    __set_MSP(initial_sp);
+    __enable_irq();
+
+    auto entry = reinterpret_cast<void (*)()>(reset_handler);
+    entry();
+    while (true) {}
+}
+
+void BootSlot(const tml::PackHeader* hdr, uint8_t slot) {
+    if (!IsSlotValid(hdr, slot)) {
+        slot = FindFallbackSlot(hdr);
+        if (!IsSlotValid(hdr, slot)) return;
+    }
+
+    const auto& s = hdr->slots[slot];
+    EnsureQspiMemoryMapped();
+
+    if (s.flags & tml::kSlotFlagQspiXip) {
+        if (!StageQspiXipIfNeeded(s)) return;
+        JumpToApplication(tml::kQspiMappedBase + tml::kQspiStageOffset);
+    } else {
+        // Inspect vector table Reset_Handler to choose AXI SRAM (0x24000000) vs RAM_D2 (0x30008000)
+        const auto* src_u32 = reinterpret_cast<const uint32_t*>(tml::kQspiMappedBase + s.fw_offset);
+        uint32_t reset_addr = src_u32[1];
+        uint32_t exec_base  = tml::kSramExecBase;
+        if (reset_addr >= tml::kRamD2ExecBase &&
+            reset_addr < (tml::kRamD2ExecBase + tml::kRamD2MaxBytes)) {
+            if (s.fw_size > tml::kRamD2MaxBytes) return;
+            RCC->AHB2ENR |= (RCC_AHB2ENR_D2SRAM1EN | RCC_AHB2ENR_D2SRAM2EN | RCC_AHB2ENR_D2SRAM3EN);
+            __DSB();
+            exec_base = tml::kRamD2ExecBase;
+        }
+        std::memcpy(reinterpret_cast<void*>(exec_base), src_u32, s.fw_size);
+        JumpToApplication(exec_base);
+    }
+}
+
+// ============================================================================
+// Interactive Spoken Boot Menu (10 Slots P00..P09, P11 = Confirm, P10 = DFU)
+// ============================================================================
+[[noreturn]] void RunSpokenBootMenu(const tml::PackHeader* hdr) {
+    I2CHandle i2c;
+    InitTouchI2c(i2c);
+    ConfigureMpr121Fresh(i2c);
+    System::Delay(50);
+
+    g_hw.SetAudioBlockSize(48);
+    g_hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
+    g_hw.StartAudio(BootMenuAudioCallback);
+
+    uint8_t selected = LoadActiveSlot(hdr);
+
+    // Entry greeting: play spoken "Select instrument" prompt (if packed) + warm triad chime
+    TriggerTone(0, 440.0f, 0.14f, 0.9993f);
+    TriggerTone(1, 659.25f, 0.11f, 0.9994f);
+    if (hdr->prompt_menu.samples > 0) {
+        PlayAudioSlice(hdr->prompt_menu);
+    } else if (IsSlotValid(hdr, selected)) {
+        PlayAudioSlice(hdr->slots[selected].spoken_name);
+    }
+
+    // Wait for initial P10 + P11 hold to be released before processing taps
+    uint32_t wait_rel = System::GetNow();
+    while ((System::GetNow() - wait_rel) < 2500u) {
+        if ((ReadTouchMask(i2c) & ((1u << 10) | (1u << 11))) == 0) break;
+        g_hw.SetLed(((System::GetNow() / 80u) & 1u) != 0);
+        System::Delay(8);
+    }
+
+    uint16_t prev_mask       = ReadTouchMask(i2c);
+    int8_t   held_slot_pad   = -1;
+    uint32_t held_slot_since = 0;
+    uint32_t p10_held_since  = 0;
+
+    // Musical scale frequencies (A minor pentatonic) as pitch cue alongside spoken name
+    static constexpr float kPadScaleHz[10] = {
+        220.0f, 261.63f, 293.66f, 329.63f, 392.0f,
+        440.0f, 523.25f, 587.33f, 659.25f, 783.99f
+    };
+
+    while (true) {
+        uint32_t now  = System::GetNow();
+        uint16_t mask = ReadTouchMask(i2c);
+        uint16_t rise = static_cast<uint16_t>(mask & ~prev_mask);
+        prev_mask     = mask;
+
+        // Blink LED at steady heartbeat in menu, solid while speaking
+        g_hw.SetLed(g_voice.active || ((now % 600u) < 120u));
+
+        // 1. Check slot pads P00..P09
+        for (uint8_t pad = 0; pad < tml::kNumSlots; ++pad) {
+            if (rise & (1u << pad)) {
+                if (IsSlotValid(hdr, pad)) {
+                    selected        = pad;
+                    held_slot_pad   = static_cast<int8_t>(pad);
+                    held_slot_since = now;
+                    TriggerTone(0, kPadScaleHz[pad], 0.10f, 0.9990f);
+                    PlayAudioSlice(hdr->slots[pad].spoken_name);
+                } else {
+                    // Empty slot: soft low double-thud
+                    held_slot_pad = -1;
+                    TriggerTone(0, 130.81f, 0.14f, 0.9988f);
+                    TriggerTone(1, 98.00f,  0.12f, 0.9988f);
+                }
+            }
+        }
+
+        // Long-holding an occupied slot pad (1.3s) also confirms & boots for one-finger convenience
+        if (held_slot_pad >= 0) {
+            if ((mask & (1u << held_slot_pad)) == 0) {
+                held_slot_pad = -1;
+            } else if (!g_voice.active && (now - held_slot_since) > 1300u) {
+                rise |= (1u << 11); // Treat as Confirm!
+            }
+        }
+
+        // 2. Tap P11 (Top-Right) -> Confirm & Boot selected slot
+        if ((rise & (1u << 11)) && !(mask & (1u << 10))) {
+            if (IsSlotValid(hdr, selected)) {
+                TriggerTone(0, 523.25f, 0.16f, 0.9992f);
+                TriggerTone(1, 1046.5f, 0.14f, 0.9993f);
+                System::Delay(140);
+                g_hw.StopAudio();
+                SaveActiveSlot(hdr, selected);
+                WriteScratch(kScratchMagicBoot, selected);
+                HAL_NVIC_SystemReset();
+            }
+        }
+
+        // 3. Hold P10 (Top-Left) for 1.8s -> Enter USB QSPI DFU Update Mode
+        if ((mask & (1u << 10)) && !(mask & (1u << 11))) {
+            if (p10_held_since == 0) {
+                p10_held_since = now;
+                TriggerTone(0, 330.0f, 0.08f, 0.9988f);
+            } else if ((now - p10_held_since) > 1800u) {
+                TriggerTone(0, 587.33f, 0.15f, 0.9993f);
+                TriggerTone(1, 880.00f, 0.15f, 0.9993f);
+                if (hdr->prompt_dfu.samples > 0) {
+                    PlayAudioSlice(hdr->prompt_dfu);
+                    uint32_t t0 = System::GetNow();
+                    while (g_voice.active && (System::GetNow() - t0) < 1600u) {
+                        System::Delay(10);
+                    }
+                } else {
+                    System::Delay(220);
+                }
+                g_hw.StopAudio();
+                WriteScratch(kScratchMagicDfu, 0);
+                HAL_NVIC_SystemReset();
+            }
+        } else {
+            p10_held_since = 0;
+        }
+
+        System::Delay(6);
+    }
+}
+
+// ============================================================================
+// USB QSPI DFU Update Mode (0483:df11 WebDFU / dfu-util Target)
+// ============================================================================
+[[noreturn]] void RunUsbDfuMode(bool allow_pad_exit) {
+    EnsureQspiMemoryMapped();
+    tml::StartUsbDfuQspi(g_hw);
+
+    I2CHandle i2c;
+    if (allow_pad_exit) {
+        InitTouchI2c(i2c);
+        ConfigureMpr121Fresh(i2c);
+    }
+
+    uint32_t pwm_phase = 0;
+    while (true) {
+        uint32_t now = System::GetNow();
+
+        // Rapid blink during active USB DFU erase/write; smooth breathing pulse when idle
+        if ((now - tml::LastUsbDfuActivityMs()) < 150u) {
+            g_hw.SetLed(((now / 35u) & 1u) != 0);
+            System::Delay(5);
+        } else {
+            // Software PWM breathing LED (~2s period)
+            uint32_t mod  = now % 2000u;
+            uint32_t duty = (mod < 1000u) ? (mod / 10u) : ((2000u - mod) / 10u); // 0..100
+            pwm_phase     = (pwm_phase + 17u) % 100u;
+            g_hw.SetLed(pwm_phase < duty);
+            System::DelayUs(250);
+        }
+
+        // Tap P11 (when idle and a valid pack exists) to exit DFU back to instrument
+        if (allow_pad_exit && (now % 64u) == 0 && (now - tml::LastUsbDfuActivityMs()) > 1000u) {
+            uint16_t m = ReadTouchMask(i2c);
+            if ((m & (1u << 11)) && !(m & (1u << 10))) {
+                if (const auto* hdr = GetValidPack()) {
+                    WriteScratch(kScratchMagicBoot, LoadActiveSlot(hdr));
+                    HAL_NVIC_SystemReset();
+                }
+            }
+        }
+    }
+}
+
+} // namespace
+
+int main() {
+    g_hw.Init();
+    System::InitBackupSram();
+
+    // 1. Check if a running firmware requested ResetToBootloader(DAISY...)
+    if (boot_info.status == System::BootInfo::Type::SKIP_TIMEOUT ||
+        boot_info.status == System::BootInfo::Type::INF_TIMEOUT) {
+        boot_info.status = System::BootInfo::Type::INVALID;
+        RunUsbDfuMode(GetValidPack() != nullptr);
+    }
+
+    // 2. Check our own Two-Stage Backup SRAM handoff ("BOOT" or "DFU!")
+    uint32_t scratch_magic = 0;
+    uint8_t  scratch_slot  = 0;
+    if (ConsumeScratch(scratch_magic, scratch_slot)) {
+        if (scratch_magic == kScratchMagicDfu) {
+            RunUsbDfuMode(GetValidPack() != nullptr);
+        }
+        if (const auto* hdr = GetValidPack()) {
+            BootSlot(hdr, scratch_slot);
+        }
+    }
+
+    // 3. Hardware fallback: physical Daisy BOOT button (PG3) held right after reset
+    if (IsDaisyBootButtonHeld()) {
+        RunUsbDfuMode(GetValidPack() != nullptr);
+    }
+
+    // 4. Verify QSPI has a valid 10-slot Pack Image; if blank/first install, open USB DFU automatically!
+    const tml::PackHeader* hdr = GetValidPack();
+    if (!hdr) {
+        RunUsbDfuMode(false);
+    }
+
+    // 5. Check if P10 + P11 are held on Reset -> enter interactive Spoken Boot Menu!
+    if (CheckBootComboP10P11()) {
+        RunSpokenBootMenu(hdr);
+    }
+
+    // 6. Normal power-on: boot the active slot immediately with untouched Audio/DMA/USB!
+    BootSlot(hdr, LoadActiveSlot(hdr));
+
+    // Fallback to DFU if no valid slot was occupied in the pack
+    RunUsbDfuMode(false);
+}

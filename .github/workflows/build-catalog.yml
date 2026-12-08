@@ -1,0 +1,52 @@
+name: Build Catalog & Deploy Static Web Packer
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Automatically sync new/updated community instruments every Monday at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install ARM Toolchain & Audio Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi espeak-ng ffmpeg python3
+
+      - name: Build Shared libDaisy & DaisySP + Multi-Bootloader
+        run: |
+          git clone --depth 1 --recursive https://github.com/electro-smith/libDaisy.git /tmp/libDaisy
+          git clone --depth 1 --recursive https://github.com/electro-smith/DaisySP.git /tmp/DaisySP
+          make -C /tmp/libDaisy OPT="-Os -flto" C_DEFS="-DDAISY_NO_USB_HOST" -j4
+          make -C /tmp/DaisySP -j4
+          make -C /tmp/DaisySP/DaisySP-LGPL -j4
+          make -C bootloader LIBDAISY_DIR=/tmp/libDaisy GCC_PATH="" -j4
+          cp bootloader/build/multitouch_boot.bin web/multitouch_boot.bin
+
+      - name: Sync Upstream community-instruments Directory
+        run: python3 tools/sync_upstream.py
+
+      - name: Generate Spoken 24 kHz Voice Clips
+        run: python3 tools/generate_voice_clips.py --missing
+
+      - name: Compile All Official & Community Instruments (BOOT_SRAM / RAM_D2 / BOOT_QSPI)
+        run: python3 tools/build_catalog.py --all --gcc-path ""
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - uses: actions/deploy-pages@v4

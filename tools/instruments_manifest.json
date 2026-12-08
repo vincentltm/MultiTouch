@@ -1,0 +1,422 @@
+{
+  "schema_version": 1,
+  "prompts": {
+    "menu": "Select instrument",
+    "dfu": "Update mode"
+  },
+  "default_ten": [
+    "touchbass",
+    "touchstring",
+    "audreytouch",
+    "touchbends",
+    "touchplaited",
+    "terrarium",
+    "tribaltouch",
+    "clessidra",
+    "touchtape",
+    "touchspore"
+  ],
+  "instruments": [
+    {
+      "id": "touchbass",
+      "name": "TouchBass",
+      "spoken": "Touch Bass",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official Touch 2 bass synthesizer with expressive capacitive touch articulation, filter sculpting, and sub-harmonics.",
+      "repo": "https://github.com/Synthux-Academy/TouchBass",
+      "tags": [
+        "synth",
+        "bass"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "touchstring",
+      "name": "TouchString",
+      "spoken": "Touch String",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official Touch 2 physical-modelling string synthesizer bowed, plucked, and damped across the touch plates.",
+      "repo": "https://github.com/Synthux-Academy/TouchString",
+      "tags": [
+        "synth",
+        "strings"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "audreytouch",
+      "name": "AudreyTouch",
+      "spoken": "Audrey Touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official feedback Karplus-Strong horrorscape and lush drone synthesizer adapted for the Touch 2 surface.",
+      "repo": "https://github.com/Synthux-Academy/AudreyTouch",
+      "tags": [
+        "drone",
+        "synth",
+        "fx"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "ceres",
+      "name": "Ceres",
+      "spoken": "Ceres",
+      "collection": "community",
+      "author": {
+        "name": "Chris Ades (Volt Arcana)",
+        "url": "https://github.com/chrisades"
+      },
+      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
+      "repo": "https://github.com/chrisades/Ceres",
+      "tags": [
+        "synth",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "clessidra",
+      "name": "Clessidra",
+      "spoken": "Clessidra",
+      "collection": "community",
+      "author": {
+        "name": "Francesco Di Maggio",
+        "url": "https://francescodimaggio.nl/clessidra/"
+      },
+      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
+      "repo": "https://github.com/francesco-di-maggio/clessidra",
+      "tags": [
+        "granular",
+        "sampler"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "degenerator",
+      "name": "TouchDegenerator",
+      "spoken": "Touch Degenerator",
+      "collection": "community",
+      "author": {
+        "name": "Joep Vermaat",
+        "url": "https://codeberg.org/johantv"
+      },
+      "description": "A layered stereo looper for the Synthux Simple Touch 2 that lets you irreversibly degrade recorded material, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://codeberg.org/johantv/Touch-Degenerator",
+      "tags": [
+        "looper",
+        "fx",
+        "ambient"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "glor-na-si",
+      "name": "Glór na Sí",
+      "spoken": "Glor na Shee",
+      "collection": "community",
+      "author": {
+        "name": "Joe Holland (SquareWave Studio)",
+        "url": "https://squarewave-studio.github.io/glor-na-si/"
+      },
+      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
+      "repo": "https://github.com/squarewave-studio/glor-na-si",
+      "tags": [
+        "looper",
+        "sampler",
+        "ambient"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "depends_on": [
+          "touchstring"
+        ],
+        "make_vars": {
+          "TOUCHSTRING_DIR": "{work_dir}/touchstring"
+        }
+      }
+    },
+    {
+      "id": "lapses",
+      "name": "Lapses",
+      "spoken": "Lapses",
+      "collection": "community",
+      "author": {
+        "name": "Ben Hoang",
+        "url": "https://github.com/Oran2009"
+      },
+      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
+      "repo": "https://github.com/Oran2009/lapses",
+      "tags": [
+        "drone",
+        "synth"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "firmware"
+      }
+    },
+    {
+      "id": "nuut",
+      "name": "Nuut",
+      "spoken": "Nuut",
+      "collection": "community",
+      "author": {
+        "name": "Daniela Bevilacqua (Elaviolet)",
+        "url": "https://ametistawaves.com/nuut"
+      },
+      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
+      "repo": "https://github.com/elaviolet/nuut",
+      "tags": [
+        "generative",
+        "synth",
+        "midi"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "terrarium",
+      "name": "Terrarium",
+      "spoken": "Terrarium",
+      "collection": "community",
+      "author": {
+        "name": "ymillion",
+        "url": "https://github.com/ymillion"
+      },
+      "description": "Terrarium turns the Synthux Touch 2 into a self-evolving sound ecosystem. Each pad plants a sound organism.",
+      "repo": "https://github.com/ymillion/terrarium-Touch2-Firmware",
+      "tags": [
+        "generative",
+        "ambient",
+        "synth"
+      ],
+      "build": {
+        "kind": "prebuilt_qspi",
+        "binary_url": "https://raw.githubusercontent.com/ymillion/terrarium-Touch2-Firmware/main/Terrarium-V1.bin"
+      }
+    },
+    {
+      "id": "touch-ping",
+      "name": "Touch PING",
+      "spoken": "Touch Ping",
+      "collection": "community",
+      "author": {
+        "name": "Hudson Kwantes",
+        "url": "https://github.com/hudsonkwantes"
+      },
+      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
+      "repo": "https://github.com/hudsonkwantes/TouchPing",
+      "tags": [
+        "drum",
+        "fx",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "touchping"
+      }
+    },
+    {
+      "id": "touchbends",
+      "name": "TouchBends",
+      "spoken": "Touch Bends",
+      "collection": "community",
+      "author": {
+        "name": "Vincent Maurer",
+        "url": "https://github.com/vincentltm"
+      },
+      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
+      "repo": "https://github.com/vincentltm/TouchBends",
+      "tags": [
+        "fx",
+        "looper",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "local_dir": "../TouchBends"
+      }
+    },
+    {
+      "id": "touchcreek",
+      "name": "TouchCreek",
+      "spoken": "Touch Creek",
+      "collection": "community",
+      "author": {
+        "name": "Petr Vlk",
+        "url": "https://creek.imagiag.com"
+      },
+      "description": "A sample-free procedural creek synthesizer for the Synthux Simple Touch: from a trickle to a lively stream, playable in tune from the pads or via MIDI.",
+      "repo": "https://github.com/imagiag/TouchCreek",
+      "tags": [
+        "synth",
+        "ambient",
+        "midi"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "daisy"
+      }
+    },
+    {
+      "id": "touchplaited",
+      "name": "TouchPlaited",
+      "spoken": "Touch Plaited",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "A Synthux Simple Touch firmware based on Mutable Instruments Plaits (Émilie Gillet, MIT License): a 7-voice touch synth plus a 16-step generative drum sequencer, playable at the same time.",
+      "repo": "https://github.com/jonwaterschoot/TouchPlaited",
+      "tags": [
+        "synth",
+        "drum",
+        "sequencer"
+      ],
+      "build": {
+        "kind": "make_qspi",
+        "subdir": ".",
+        "submodules": [
+          "thirdparty/stmlib"
+        ]
+      }
+    },
+    {
+      "id": "touchpulsar",
+      "name": "TouchPulsar",
+      "spoken": "Touch Pulsar",
+      "collection": "community",
+      "author": {
+        "name": "Petr Vlk",
+        "url": "https://pulsar.imagiag.com"
+      },
+      "description": "A pulsar synthesizer for the Synthux Simple Touch, after Curtis Roads: formant pulse trains, masking, convolution and live input, played from the pads or via MIDI.",
+      "repo": "https://github.com/imagiag/TouchPulsar",
+      "tags": [
+        "synth",
+        "experimental",
+        "midi"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "daisy"
+      }
+    },
+    {
+      "id": "touchspore",
+      "name": "TouchSpore",
+      "spoken": "Touch Spore",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "Generative plinks and pads for the Synthux Simple Touch. Pad touches, hand distance and the noise from plants or wires drive the notes.",
+      "repo": "https://github.com/jonwaterschoot/TouchSpore",
+      "tags": [
+        "generative",
+        "ambient"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "touchtape",
+      "name": "TouchTape",
+      "spoken": "Touch Tape",
+      "collection": "community",
+      "author": {
+        "name": "Mykyta Loginov",
+        "url": "https://github.com/NikitaLoginov"
+      },
+      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://github.com/NikitaLoginov/touch_tape",
+      "tags": [
+        "looper",
+        "fx"
+      ],
+      "build": {
+        "kind": "make_sram_itcm",
+        "subdir": "template",
+        "ldscript": "texture_machine_sram.lds"
+      }
+    },
+    {
+      "id": "touchvink",
+      "name": "TouchVink",
+      "spoken": "Touch Vink",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "A Jaap Vink style feedback instrument for the Synthux Simple Touch: a self-regulating delay, ring-mod and reverb loop that keeps itself moving, played from the pads.",
+      "repo": "https://github.com/jonwaterschoot/TouchVink",
+      "tags": [
+        "fx",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "tribaltouch",
+      "name": "TribalTouch",
+      "spoken": "Tribal Touch",
+      "collection": "community",
+      "author": {
+        "name": "ymillion",
+        "url": "https://github.com/ymillion"
+      },
+      "description": "TribalTouch turns the Synthux Touch 2 into a seven-voice generative percussion instrument. ",
+      "repo": "https://github.com/ymillion/tribaltouch-Touch2-Firmware",
+      "tags": [
+        "drum",
+        "generative"
+      ],
+      "build": {
+        "kind": "prebuilt_qspi",
+        "binary_url": "https://raw.githubusercontent.com/ymillion/tribaltouch-Touch2-Firmware/main/TribalTouch-Display-V1.bin"
+      }
+    }
+  ]
+}

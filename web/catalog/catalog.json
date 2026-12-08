@@ -1,0 +1,618 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-08T00:23:47Z",
+  "pack_base_address": "0x900C0000",
+  "bootloader": {
+    "bin": "multitouch_boot.bin",
+    "address": "0x08000000",
+    "size": 41476
+  },
+  "default_ten": [
+    "touchbass",
+    "touchstring",
+    "audreytouch",
+    "touchbends",
+    "touchplaited",
+    "terrarium",
+    "tribaltouch",
+    "clessidra",
+    "touchtape",
+    "touchspore"
+  ],
+  "prompts": {
+    "menu": {
+      "text": "Select instrument",
+      "pcm": "catalog/voices/_prompt_menu.pcm",
+      "wav": "catalog/voices/_prompt_menu.wav",
+      "bytes": 47818
+    },
+    "dfu": {
+      "text": "Update mode",
+      "pcm": "catalog/voices/_prompt_dfu.pcm",
+      "wav": "catalog/voices/_prompt_dfu.wav",
+      "bytes": 38188
+    }
+  },
+  "instruments": [
+    {
+      "id": "touchbass",
+      "name": "TouchBass",
+      "spoken": "Touch Bass",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official Touch 2 bass synthesizer with expressive capacitive touch articulation, filter sculpting, and sub-harmonics.",
+      "repo": "https://github.com/Synthux-Academy/TouchBass",
+      "tags": [
+        "synth",
+        "bass"
+      ],
+      "commit_sha": "df9b4a037721f5af4b307c2f906086141d9befaf",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchbass.wav",
+      "voice_pcm": "catalog/voices/touchbass.pcm",
+      "voice_bytes": 34880,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchbass.bin",
+      "firmware_size": 76056,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300118E9",
+      "crc32": "0xB4D36E7B",
+      "sha256": "46339cee94cedeeae4fcb65a0ead7d764572ed8fc3c86ec9a0c1b711afd02025"
+    },
+    {
+      "id": "touchstring",
+      "name": "TouchString",
+      "spoken": "Touch String",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official Touch 2 physical-modelling string synthesizer bowed, plucked, and damped across the touch plates.",
+      "repo": "https://github.com/Synthux-Academy/TouchString",
+      "tags": [
+        "synth",
+        "strings"
+      ],
+      "commit_sha": "a8e6e702ad57f314a3a9030bc62b4346ba0a087a",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchstring.wav",
+      "voice_pcm": "catalog/voices/touchstring.pcm",
+      "voice_bytes": 37110,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchstring.bin",
+      "firmware_size": 79624,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x30011859",
+      "crc32": "0xD158B4D4",
+      "sha256": "3554be8d673921c5ce2ff4f846618bc8f4311c87b3a1d1a0ffcb5bba2e304ad4"
+    },
+    {
+      "id": "audreytouch",
+      "name": "AudreyTouch",
+      "spoken": "Audrey Touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Official feedback Karplus-Strong horrorscape and lush drone synthesizer adapted for the Touch 2 surface.",
+      "repo": "https://github.com/Synthux-Academy/AudreyTouch",
+      "tags": [
+        "drone",
+        "synth",
+        "fx"
+      ],
+      "commit_sha": "80e097e09fd1662a69707043f56eddcce9b8e1e0",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/audreytouch.wav",
+      "voice_pcm": "catalog/voices/audreytouch.pcm",
+      "voice_bytes": 41532,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/audreytouch.bin",
+      "firmware_size": 83136,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300131F5",
+      "crc32": "0x34152499",
+      "sha256": "2a88d437a95c022ca5244fdc7c7cf72612d24202b00131bc00e5c49708caced9"
+    },
+    {
+      "id": "ceres",
+      "name": "Ceres",
+      "spoken": "Ceres",
+      "collection": "community",
+      "author": {
+        "name": "Chris Ades (Volt Arcana)",
+        "url": "https://github.com/chrisades"
+      },
+      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
+      "repo": "https://github.com/chrisades/Ceres",
+      "tags": [
+        "synth",
+        "experimental"
+      ],
+      "commit_sha": "f10808c94c03465c3536db75def9bcc150e9110d",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/ceres.wav",
+      "voice_pcm": "catalog/voices/ceres.pcm",
+      "voice_bytes": 29428,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/ceres.bin",
+      "firmware_size": 57208,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240087D1",
+      "crc32": "0x98BD2375",
+      "sha256": "d5c084f700729da26a7321b76aa391918a197c59f4705f98367bb165d3669455"
+    },
+    {
+      "id": "clessidra",
+      "name": "Clessidra",
+      "spoken": "Clessidra",
+      "collection": "community",
+      "author": {
+        "name": "Francesco Di Maggio",
+        "url": "https://francescodimaggio.nl/clessidra/"
+      },
+      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
+      "repo": "https://github.com/francesco-di-maggio/clessidra",
+      "tags": [
+        "granular",
+        "sampler"
+      ],
+      "commit_sha": "f93388fce573874d8879de184adedf92be13691b",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/clessidra.wav",
+      "voice_pcm": "catalog/voices/clessidra.pcm",
+      "voice_bytes": 29234,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/clessidra.bin",
+      "firmware_size": 70772,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300112C5",
+      "crc32": "0xF494C15E",
+      "sha256": "ddb3a1fcfd20b2e7a07169cc81de19b09cd6381f657d6c306b38207a0186579f"
+    },
+    {
+      "id": "degenerator",
+      "name": "TouchDegenerator",
+      "spoken": "Touch Degenerator",
+      "collection": "community",
+      "author": {
+        "name": "Joep Vermaat",
+        "url": "https://codeberg.org/johantv"
+      },
+      "description": "A layered stereo looper for the Synthux Simple Touch 2 that lets you irreversibly degrade recorded material, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://codeberg.org/johantv/Touch-Degenerator",
+      "tags": [
+        "looper",
+        "fx",
+        "ambient"
+      ],
+      "commit_sha": "6d32a0fbe58973d2b36b2af6117c969a8dcc8ae7",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/degenerator.wav",
+      "voice_pcm": "catalog/voices/degenerator.pcm",
+      "voice_bytes": 50484,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/degenerator.bin",
+      "firmware_size": 48228,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240083D5",
+      "crc32": "0xD7769D29",
+      "sha256": "49344815e0bb58cc12894040359490b3a332036b997388d47635806fe596aef0"
+    },
+    {
+      "id": "glor-na-si",
+      "name": "Gl\u00f3r na S\u00ed",
+      "spoken": "Glor na Shee",
+      "collection": "community",
+      "author": {
+        "name": "Joe Holland (SquareWave Studio)",
+        "url": "https://squarewave-studio.github.io/glor-na-si/"
+      },
+      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
+      "repo": "https://github.com/squarewave-studio/glor-na-si",
+      "tags": [
+        "looper",
+        "sampler",
+        "ambient"
+      ],
+      "commit_sha": "9ac668108d1136fd6f9c18a83577f751077d3a7e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/glor-na-si.wav",
+      "voice_pcm": "catalog/voices/glor-na-si.pcm",
+      "voice_bytes": 39170,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/glor-na-si.bin",
+      "firmware_size": 70388,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300107D1",
+      "crc32": "0x0DF00413",
+      "sha256": "90565cbeab0114806c9cf4b0185bc2209969766e1c3c4ed5cda541825a0c9fb9"
+    },
+    {
+      "id": "lapses",
+      "name": "Lapses",
+      "spoken": "Lapses",
+      "collection": "community",
+      "author": {
+        "name": "Ben Hoang",
+        "url": "https://github.com/Oran2009"
+      },
+      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
+      "repo": "https://github.com/Oran2009/lapses",
+      "tags": [
+        "drone",
+        "synth"
+      ],
+      "commit_sha": "d7a51de14245cb08141a192cfcd42aea663bd94e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/lapses.wav",
+      "voice_pcm": "catalog/voices/lapses.pcm",
+      "voice_bytes": 28732,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/lapses.bin",
+      "firmware_size": 69136,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24008809",
+      "crc32": "0x8ADFA171",
+      "sha256": "26e81769d842cab9fd6f798e8cfaac83c570e92d64fa35841d0daa49f120db43"
+    },
+    {
+      "id": "nuut",
+      "name": "Nuut",
+      "spoken": "Nuut",
+      "collection": "community",
+      "author": {
+        "name": "Daniela Bevilacqua (Elaviolet)",
+        "url": "https://ametistawaves.com/nuut"
+      },
+      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
+      "repo": "https://github.com/elaviolet/nuut",
+      "tags": [
+        "generative",
+        "synth",
+        "midi"
+      ],
+      "commit_sha": "349999605a6356640c4971267ebf02d08a3a958e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/nuut.wav",
+      "voice_pcm": "catalog/voices/nuut.pcm",
+      "voice_bytes": 18590,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/nuut.bin",
+      "firmware_size": 86688,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24009889",
+      "crc32": "0xC9FE7D9B",
+      "sha256": "cd1e3af55ff859fe2dc22eaa9deb0fa667fb744dbe8e7cc98403a0054502c76b"
+    },
+    {
+      "id": "terrarium",
+      "name": "Terrarium",
+      "spoken": "Terrarium",
+      "collection": "community",
+      "author": {
+        "name": "ymillion",
+        "url": "https://github.com/ymillion"
+      },
+      "description": "Terrarium turns the Synthux Touch 2 into a self-evolving sound ecosystem. Each pad plants a sound organism.",
+      "repo": "https://github.com/ymillion/terrarium-Touch2-Firmware",
+      "tags": [
+        "generative",
+        "ambient",
+        "synth"
+      ],
+      "commit_sha": "814b51dece906d407a2d0eec73c13eacbd38e639",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "qspi",
+      "voice_wav": "catalog/voices/terrarium.wav",
+      "voice_pcm": "catalog/voices/terrarium.pcm",
+      "voice_bytes": 30432,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/terrarium.bin",
+      "firmware_size": 133912,
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x90047CA5",
+      "crc32": "0x123FBB5E",
+      "sha256": "6dbb9b78d5d6702e03366b5cd657cde8aae7bce6ea438f333a99b8a6e5828025"
+    },
+    {
+      "id": "touch-ping",
+      "name": "Touch PING",
+      "spoken": "Touch Ping",
+      "collection": "community",
+      "author": {
+        "name": "Hudson Kwantes",
+        "url": "https://github.com/hudsonkwantes"
+      },
+      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
+      "repo": "https://github.com/hudsonkwantes/TouchPing",
+      "tags": [
+        "drum",
+        "fx",
+        "experimental"
+      ],
+      "commit_sha": "b85b511ef4ae845f29f8c3b6fdc0dac3a67e4611",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touch-ping.wav",
+      "voice_pcm": "catalog/voices/touch-ping.pcm",
+      "voice_bytes": 32094,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touch-ping.bin",
+      "firmware_size": 56972,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24008759",
+      "crc32": "0xD800848F",
+      "sha256": "c6e2cddd039d3042a9fa4be2dd52078b5337e3ab7af0a0546ac00d42504ef62a"
+    },
+    {
+      "id": "touchbends",
+      "name": "TouchBends",
+      "spoken": "Touch Bends",
+      "collection": "community",
+      "author": {
+        "name": "Vincent Maurer",
+        "url": "https://github.com/vincentltm"
+      },
+      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
+      "repo": "https://github.com/vincentltm/TouchBends",
+      "tags": [
+        "fx",
+        "looper",
+        "experimental"
+      ],
+      "commit_sha": "922cb36df70fa7eaed4439e7374501db69cbe8d4",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchbends.wav",
+      "voice_pcm": "catalog/voices/touchbends.pcm",
+      "voice_bytes": 35438,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchbends.bin",
+      "firmware_size": 129728,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24005669",
+      "crc32": "0x8B0E9C00",
+      "sha256": "610da84108a1a1cc9f24c0399da1d1172f4051980d297491a9d36b49ca40057c"
+    },
+    {
+      "id": "touchcreek",
+      "name": "TouchCreek",
+      "spoken": "Touch Creek",
+      "collection": "community",
+      "author": {
+        "name": "Petr Vlk",
+        "url": "https://creek.imagiag.com"
+      },
+      "description": "A sample-free procedural creek synthesizer for the Synthux Simple Touch: from a trickle to a lively stream, playable in tune from the pads or via MIDI.",
+      "repo": "https://github.com/imagiag/TouchCreek",
+      "tags": [
+        "synth",
+        "ambient",
+        "midi"
+      ],
+      "commit_sha": "ce4eed871384547a237c95c3c336c700647e3371",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchcreek.wav",
+      "voice_pcm": "catalog/voices/touchcreek.pcm",
+      "voice_bytes": 34232,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchcreek.bin",
+      "firmware_size": 79416,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240098C1",
+      "crc32": "0x03A4C0F1",
+      "sha256": "b69d490330181eb8d3eb2b6daaed876514c0a92e4c645df3ed2fc7336bb70a74"
+    },
+    {
+      "id": "touchplaited",
+      "name": "TouchPlaited",
+      "spoken": "Touch Plaited",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "A Synthux Simple Touch firmware based on Mutable Instruments Plaits (\u00c9milie Gillet, MIT License): a 7-voice touch synth plus a 16-step generative drum sequencer, playable at the same time.",
+      "repo": "https://github.com/jonwaterschoot/TouchPlaited",
+      "tags": [
+        "synth",
+        "drum",
+        "sequencer"
+      ],
+      "commit_sha": "b6e43e4a15761977a0b1c0cb4d65c30538218106",
+      "built_at": "2026-12-08T00:14:51Z",
+      "expected_mode": "qspi",
+      "voice_wav": "catalog/voices/touchplaited.wav",
+      "voice_pcm": "catalog/voices/touchplaited.pcm",
+      "voice_bytes": 34324,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchplaited.bin",
+      "firmware_size": 451656,
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x9004B6FD",
+      "crc32": "0xB6C35F85",
+      "sha256": "c5249e0ac389082fb2b1d8bbfb00aa83353e800d828b821da869427ae70d151d"
+    },
+    {
+      "id": "touchpulsar",
+      "name": "TouchPulsar",
+      "spoken": "Touch Pulsar",
+      "collection": "community",
+      "author": {
+        "name": "Petr Vlk",
+        "url": "https://pulsar.imagiag.com"
+      },
+      "description": "A pulsar synthesizer for the Synthux Simple Touch, after Curtis Roads: formant pulse trains, masking, convolution and live input, played from the pads or via MIDI.",
+      "repo": "https://github.com/imagiag/TouchPulsar",
+      "tags": [
+        "synth",
+        "experimental",
+        "midi"
+      ],
+      "commit_sha": "0c5d4f986809bdc530d76a079143556ba70cfda1",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchpulsar.wav",
+      "voice_pcm": "catalog/voices/touchpulsar.pcm",
+      "voice_bytes": 41012,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchpulsar.bin",
+      "firmware_size": 71704,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300118B9",
+      "crc32": "0x223D57C5",
+      "sha256": "2086505566401b2e8fd8d91d8912e3e7db7fbb85e98f41f24921759f8b68cf3b"
+    },
+    {
+      "id": "touchspore",
+      "name": "TouchSpore",
+      "spoken": "Touch Spore",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "Generative plinks and pads for the Synthux Simple Touch. Pad touches, hand distance and the noise from plants or wires drive the notes.",
+      "repo": "https://github.com/jonwaterschoot/TouchSpore",
+      "tags": [
+        "generative",
+        "ambient"
+      ],
+      "commit_sha": "124053e11d4a7e4e7ee3eb5fe4d0b4d8129bdf4e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchspore.wav",
+      "voice_pcm": "catalog/voices/touchspore.pcm",
+      "voice_bytes": 34324,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchspore.bin",
+      "firmware_size": 82576,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300132ED",
+      "crc32": "0xDA9C4BE6",
+      "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9"
+    },
+    {
+      "id": "touchtape",
+      "name": "TouchTape",
+      "spoken": "Touch Tape",
+      "collection": "community",
+      "author": {
+        "name": "Mykyta Loginov",
+        "url": "https://github.com/NikitaLoginov"
+      },
+      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://github.com/NikitaLoginov/touch_tape",
+      "tags": [
+        "looper",
+        "fx"
+      ],
+      "commit_sha": "e4556ebf5b99dd17d6f0fffc733ad6df2ff1b517",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchtape.wav",
+      "voice_pcm": "catalog/voices/touchtape.pcm",
+      "voice_bytes": 32652,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchtape.bin",
+      "firmware_size": 80732,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x2400872D",
+      "crc32": "0xC58B9641",
+      "sha256": "ff1f013a1711301ec50cbdea1fb6f2544ca206f94c5eb3bef8bbe2e78816cdc6"
+    },
+    {
+      "id": "touchvink",
+      "name": "TouchVink",
+      "spoken": "Touch Vink",
+      "collection": "community",
+      "author": {
+        "name": "Jon Waterschoot",
+        "url": "https://github.com/jonwaterschoot"
+      },
+      "description": "A Jaap Vink style feedback instrument for the Synthux Simple Touch: a self-regulating delay, ring-mod and reverb loop that keeps itself moving, played from the pads.",
+      "repo": "https://github.com/jonwaterschoot/TouchVink",
+      "tags": [
+        "fx",
+        "experimental"
+      ],
+      "commit_sha": "2bd2e45472f35eb7ae7959a99c82b3222801d769",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchvink.wav",
+      "voice_pcm": "catalog/voices/touchvink.pcm",
+      "voice_bytes": 30980,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchvink.bin",
+      "firmware_size": 76344,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24009A59",
+      "crc32": "0x04CD3B32",
+      "sha256": "0e83b38127e38f7e017e5fe751b4adc052dd11d02771c7a047062a425842b767"
+    },
+    {
+      "id": "tribaltouch",
+      "name": "TribalTouch",
+      "spoken": "Tribal Touch",
+      "collection": "community",
+      "author": {
+        "name": "ymillion",
+        "url": "https://github.com/ymillion"
+      },
+      "description": "TribalTouch turns the Synthux Touch 2 into a seven-voice generative percussion instrument. ",
+      "repo": "https://github.com/ymillion/tribaltouch-Touch2-Firmware",
+      "tags": [
+        "drum",
+        "generative"
+      ],
+      "commit_sha": "f9a532a2fa398955a5e7734c9c33ff21eca2598d",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "qspi",
+      "voice_wav": "catalog/voices/tribaltouch.wav",
+      "voice_pcm": "catalog/voices/tribaltouch.pcm",
+      "voice_bytes": 42154,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/tribaltouch.bin",
+      "firmware_size": 134488,
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x90044685",
+      "crc32": "0xB5CAF898",
+      "sha256": "5d251bd76c582b3c0e8f24be77ab7924a27b580e9dbd2173e845ce34596cd195"
+    }
+  ]
+}
