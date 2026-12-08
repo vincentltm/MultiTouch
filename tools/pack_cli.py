@@ -236,11 +236,16 @@ def main():
 
     if args.slots:
         chosen = [s.strip() for s in args.slots.split(",")][:NUM_SLOTS]
+        while len(chosen) < NUM_SLOTS:
+            chosen.append("")
     else:
-        # Pack all ready instruments in catalog order (Official first, then Community -> all 19!)
-        chosen = [e["id"] for e in cat["instruments"] if e.get("firmware_ready")][:NUM_SLOTS]
-    while len(chosen) < NUM_SLOTS:
-        chosen.append("")
+        # Bank 1 (0..9): Official | Bank 2 (10..19): Community | Bank 3 (20..29): Residency
+        chosen = [""] * NUM_SLOTS
+        bank_Cols = [("official", 0), ("community", 10), ("residency", 20)]
+        for col_name, base_idx in bank_Cols:
+            col_ready = [e["id"] for e in cat["instruments"] if e.get("firmware_ready") and e.get("collection") == col_name]
+            for offset, cid in enumerate(col_ready[:PADS_PER_BANK]):
+                chosen[base_idx + offset] = cid
 
     slots_input = []
     for idx in range(NUM_SLOTS):

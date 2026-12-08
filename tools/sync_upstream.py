@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 UPSTREAM_API = "https://api.github.com/repos/Synthux-Academy/community-instruments/contents/projects"
+COLLECTIONS_RAW = "https://raw.githubusercontent.com/Synthux-Academy/community-instruments/main/collections.json"
 
 
 def fetch_json(url: str):
@@ -90,23 +91,36 @@ def main():
     by_id = {inst["id"]: inst for inst in manifest["instruments"]}
     official_order = [inst["id"] for inst in manifest["instruments"] if inst.get("collection") == "official"]
 
+    print(f"Checking upstream collections: {COLLECTIONS_RAW}")
+    residency_order = []
+    try:
+        cols_doc = fetch_json(COLLECTIONS_RAW)
+        for col in cols_doc.get("collections", []):
+            if "residency" in col.get("id", "").lower():
+                residency_order.extend(col.get("projects", []))
+    except Exception as exc:
+        print(f"  WARN: could not fetch collections.json ({exc})")
+    residency_set = set(residency_order)
+
     print(f"Checking upstream directory: {UPSTREAM_API}")
     listing = fetch_json(UPSTREAM_API)
     json_files = [item for item in listing if item.get("name", "").endswith(".json")]
 
     added, updated, unchanged = [], [], 0
-    upstream_touch_ids = []
 
     for item in sorted(json_files, key=lambda x: x["name"]):
         proj = fetch_json(item["download_url"])
         if proj.get("platform") != "touch":
             continue
         pid = proj["id"]
-        upstream_touch_ids.append(pid)
+        target_col = "residency" if pid in residency_set else "community"
 
         if pid in by_id:
             cur = by_id[pid]
             changed = False
+            if cur.get("collection") != "official" and cur.get("collection") != target_col:
+                cur["collection"] = target_col
+                changed = True
             for field in ("description", "repo", "tags"):
                 if proj.get(field) and cur.get(field) != proj.get(field):
                     cur[field] = proj[field]
@@ -125,7 +139,7 @@ def main():
                 "id": pid,
                 "name": proj["name"],
                 "spoken": humanize_spoken(proj["name"]),
-                "collection": "community",
+                "collection": target_col,
                 "author": proj["author"],
                 "description": proj["description"],
                 "repo": proj["repo"],
@@ -134,9 +148,14 @@ def main():
             }
             added.append(pid)
 
-    # Keep official instruments first, followed by community instruments sorted by id
-    community_ids = sorted(k for k in by_id if k not in official_order)
-    manifest["instruments"] = [by_id[k] for k in official_order + community_ids]
+    # Order: Official (Bank 1), Community sorted by id (Bank 2), Residency in collections.json order (Bank 3)
+    community_ids = sorted(k for k, v in by_id.items() if v.get("collection") == "community")
+    res_present = [k for k in residency_order if k in by_id and by_id[k].get("collection") == "residency"]
+    res_extra = sorted(k for k, v in by_id.items() if v.get("collection") == "residency" and k not in res_present)
+    ordered_ids = official_order + community_ids + res_present + res_extra
+    if [inst["id"] for inst in manifest["instruments"]] != ordered_ids:
+        updated.append("_order")
+    manifest["instruments"] = [by_id[k] for k in ordered_ids]
 
     print(f"Sync summary: +{len(added)} added {added or ''}, ~{len(updated)} updated {updated or ''}, ={unchanged} unchanged.")
     if not args.dry_run and (added or updated):

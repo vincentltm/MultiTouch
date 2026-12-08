@@ -3,9 +3,9 @@
   "prompts": {
     "menu": "Select instrument",
     "dfu": "Update mode",
-    "bank1": "Bank 1",
-    "bank2": "Bank 2",
-    "bank3": "Bank 3"
+    "bank1": "Bank 1, Official",
+    "bank2": "Bank 2, Community",
+    "bank3": "Bank 3, Residency"
   },
   "default_ten": [
     "touchbass",
@@ -82,46 +82,6 @@
       }
     },
     {
-      "id": "ceres",
-      "name": "Ceres",
-      "spoken": "Ceres",
-      "collection": "community",
-      "author": {
-        "name": "Chris Ades (Volt Arcana)",
-        "url": "https://github.com/chrisades"
-      },
-      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
-      "repo": "https://github.com/chrisades/Ceres",
-      "tags": [
-        "synth",
-        "experimental"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": "."
-      }
-    },
-    {
-      "id": "clessidra",
-      "name": "Clessidra",
-      "spoken": "Clessidra",
-      "collection": "community",
-      "author": {
-        "name": "Francesco Di Maggio",
-        "url": "https://francescodimaggio.nl/clessidra/"
-      },
-      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
-      "repo": "https://github.com/francesco-di-maggio/clessidra",
-      "tags": [
-        "granular",
-        "sampler"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": "."
-      }
-    },
-    {
       "id": "degenerator",
       "name": "TouchDegenerator",
       "spoken": "Touch Degenerator",
@@ -136,74 +96,6 @@
         "looper",
         "fx",
         "ambient"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": "."
-      }
-    },
-    {
-      "id": "glor-na-si",
-      "name": "Glór na Sí",
-      "spoken": "Glor na Shee",
-      "collection": "community",
-      "author": {
-        "name": "Joe Holland (SquareWave Studio)",
-        "url": "https://squarewave-studio.github.io/glor-na-si/"
-      },
-      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
-      "repo": "https://github.com/squarewave-studio/glor-na-si",
-      "tags": [
-        "looper",
-        "sampler",
-        "ambient"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": ".",
-        "depends_on": [
-          "touchstring"
-        ],
-        "make_vars": {
-          "TOUCHSTRING_DIR": "{work_dir}/touchstring"
-        }
-      }
-    },
-    {
-      "id": "lapses",
-      "name": "Lapses",
-      "spoken": "Lapses",
-      "collection": "community",
-      "author": {
-        "name": "Ben Hoang",
-        "url": "https://github.com/Oran2009"
-      },
-      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
-      "repo": "https://github.com/Oran2009/lapses",
-      "tags": [
-        "drone",
-        "synth"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": "firmware"
-      }
-    },
-    {
-      "id": "nuut",
-      "name": "Nuut",
-      "spoken": "Nuut",
-      "collection": "community",
-      "author": {
-        "name": "Daniela Bevilacqua (Elaviolet)",
-        "url": "https://ametistawaves.com/nuut"
-      },
-      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
-      "repo": "https://github.com/elaviolet/nuut",
-      "tags": [
-        "generative",
-        "synth",
-        "midi"
       ],
       "build": {
         "kind": "make_sram",
@@ -229,49 +121,6 @@
       "build": {
         "kind": "prebuilt_qspi",
         "binary_url": "https://raw.githubusercontent.com/ymillion/terrarium-Touch2-Firmware/main/Terrarium-V1.bin"
-      }
-    },
-    {
-      "id": "touch-ping",
-      "name": "Touch PING",
-      "spoken": "Touch Ping",
-      "collection": "community",
-      "author": {
-        "name": "Hudson Kwantes",
-        "url": "https://github.com/hudsonkwantes"
-      },
-      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
-      "repo": "https://github.com/hudsonkwantes/TouchPing",
-      "tags": [
-        "drum",
-        "fx",
-        "experimental"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": "touchping"
-      }
-    },
-    {
-      "id": "touchbends",
-      "name": "TouchBends",
-      "spoken": "Touch Bends",
-      "collection": "community",
-      "author": {
-        "name": "Vincent Maurer",
-        "url": "https://github.com/vincentltm"
-      },
-      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
-      "repo": "https://github.com/vincentltm/TouchBends",
-      "tags": [
-        "fx",
-        "looper",
-        "experimental"
-      ],
-      "build": {
-        "kind": "make_sram",
-        "subdir": ".",
-        "local_dir": "../TouchBends"
       }
     },
     {
@@ -361,27 +210,6 @@
       }
     },
     {
-      "id": "touchtape",
-      "name": "TouchTape",
-      "spoken": "Touch Tape",
-      "collection": "community",
-      "author": {
-        "name": "Mykyta Loginov",
-        "url": "https://github.com/NikitaLoginov"
-      },
-      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
-      "repo": "https://github.com/NikitaLoginov/touch_tape",
-      "tags": [
-        "looper",
-        "fx"
-      ],
-      "build": {
-        "kind": "make_sram_itcm",
-        "subdir": "template",
-        "ldscript": "texture_machine_sram.lds"
-      }
-    },
-    {
       "id": "touchvink",
       "name": "TouchVink",
       "spoken": "Touch Vink",
@@ -419,6 +247,178 @@
       "build": {
         "kind": "prebuilt_qspi",
         "binary_url": "https://raw.githubusercontent.com/ymillion/tribaltouch-Touch2-Firmware/main/TribalTouch-Display-V1.bin"
+      }
+    },
+    {
+      "id": "clessidra",
+      "name": "Clessidra",
+      "spoken": "Clessidra",
+      "collection": "residency",
+      "author": {
+        "name": "Francesco Di Maggio",
+        "url": "https://francescodimaggio.nl/clessidra/"
+      },
+      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
+      "repo": "https://github.com/francesco-di-maggio/clessidra",
+      "tags": [
+        "granular",
+        "sampler"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "touchbends",
+      "name": "TouchBends",
+      "spoken": "Touch Bends",
+      "collection": "residency",
+      "author": {
+        "name": "Vincent Maurer",
+        "url": "https://github.com/vincentltm"
+      },
+      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
+      "repo": "https://github.com/vincentltm/TouchBends",
+      "tags": [
+        "fx",
+        "looper",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "local_dir": "../TouchBends"
+      }
+    },
+    {
+      "id": "lapses",
+      "name": "Lapses",
+      "spoken": "Lapses",
+      "collection": "residency",
+      "author": {
+        "name": "Ben Hoang",
+        "url": "https://github.com/Oran2009"
+      },
+      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
+      "repo": "https://github.com/Oran2009/lapses",
+      "tags": [
+        "drone",
+        "synth"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "firmware"
+      }
+    },
+    {
+      "id": "nuut",
+      "name": "Nuut",
+      "spoken": "Nuut",
+      "collection": "residency",
+      "author": {
+        "name": "Daniela Bevilacqua (Elaviolet)",
+        "url": "https://ametistawaves.com/nuut"
+      },
+      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
+      "repo": "https://github.com/elaviolet/nuut",
+      "tags": [
+        "generative",
+        "synth",
+        "midi"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "glor-na-si",
+      "name": "Glór na Sí",
+      "spoken": "Glor na Shee",
+      "collection": "residency",
+      "author": {
+        "name": "Joe Holland (SquareWave Studio)",
+        "url": "https://squarewave-studio.github.io/glor-na-si/"
+      },
+      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
+      "repo": "https://github.com/squarewave-studio/glor-na-si",
+      "tags": [
+        "looper",
+        "sampler",
+        "ambient"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "depends_on": [
+          "touchstring"
+        ],
+        "make_vars": {
+          "TOUCHSTRING_DIR": "{work_dir}/touchstring"
+        }
+      }
+    },
+    {
+      "id": "touchtape",
+      "name": "TouchTape",
+      "spoken": "Touch Tape",
+      "collection": "residency",
+      "author": {
+        "name": "Mykyta Loginov",
+        "url": "https://github.com/NikitaLoginov"
+      },
+      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://github.com/NikitaLoginov/touch_tape",
+      "tags": [
+        "looper",
+        "fx"
+      ],
+      "build": {
+        "kind": "make_sram_itcm",
+        "subdir": "template",
+        "ldscript": "texture_machine_sram.lds"
+      }
+    },
+    {
+      "id": "ceres",
+      "name": "Ceres",
+      "spoken": "Ceres",
+      "collection": "residency",
+      "author": {
+        "name": "Chris Ades (Volt Arcana)",
+        "url": "https://github.com/chrisades"
+      },
+      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
+      "repo": "https://github.com/chrisades/Ceres",
+      "tags": [
+        "synth",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "."
+      }
+    },
+    {
+      "id": "touch-ping",
+      "name": "Touch PING",
+      "spoken": "Touch Ping",
+      "collection": "residency",
+      "author": {
+        "name": "Hudson Kwantes",
+        "url": "https://github.com/hudsonkwantes"
+      },
+      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
+      "repo": "https://github.com/hudsonkwantes/TouchPing",
+      "tags": [
+        "drum",
+        "fx",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": "touchping"
       }
     }
   ]

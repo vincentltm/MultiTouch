@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T00:44:29Z",
+  "generated_at": "2026-12-08T01:05:48Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -33,22 +33,22 @@
       "bytes": 38188
     },
     "bank1": {
-      "text": "Bank 1",
+      "text": "Bank 1, Official",
       "pcm": "catalog/voices/_prompt_bank1.pcm",
       "wav": "catalog/voices/_prompt_bank1.wav",
-      "bytes": 31992
+      "bytes": 35060
     },
     "bank2": {
-      "text": "Bank 2",
+      "text": "Bank 2, Community",
       "pcm": "catalog/voices/_prompt_bank2.pcm",
       "wav": "catalog/voices/_prompt_bank2.wav",
-      "bytes": 30320
+      "bytes": 33004
     },
     "bank3": {
-      "text": "Bank 3",
+      "text": "Bank 3, Residency",
       "pcm": "catalog/voices/_prompt_bank3.pcm",
       "wav": "catalog/voices/_prompt_bank3.wav",
-      "bytes": 31992
+      "bytes": 35168
     }
   },
   "instruments": [
@@ -144,66 +144,6 @@
       "sha256": "2a88d437a95c022ca5244fdc7c7cf72612d24202b00131bc00e5c49708caced9"
     },
     {
-      "id": "ceres",
-      "name": "Ceres",
-      "spoken": "Ceres",
-      "collection": "community",
-      "author": {
-        "name": "Chris Ades (Volt Arcana)",
-        "url": "https://github.com/chrisades"
-      },
-      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
-      "repo": "https://github.com/chrisades/Ceres",
-      "tags": [
-        "synth",
-        "experimental"
-      ],
-      "commit_sha": "f10808c94c03465c3536db75def9bcc150e9110d",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/ceres.wav",
-      "voice_pcm": "catalog/voices/ceres.pcm",
-      "voice_bytes": 29428,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/ceres.bin",
-      "firmware_size": 57208,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x240087D1",
-      "crc32": "0x98BD2375",
-      "sha256": "d5c084f700729da26a7321b76aa391918a197c59f4705f98367bb165d3669455"
-    },
-    {
-      "id": "clessidra",
-      "name": "Clessidra",
-      "spoken": "Clessidra",
-      "collection": "community",
-      "author": {
-        "name": "Francesco Di Maggio",
-        "url": "https://francescodimaggio.nl/clessidra/"
-      },
-      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
-      "repo": "https://github.com/francesco-di-maggio/clessidra",
-      "tags": [
-        "granular",
-        "sampler"
-      ],
-      "commit_sha": "f93388fce573874d8879de184adedf92be13691b",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/clessidra.wav",
-      "voice_pcm": "catalog/voices/clessidra.pcm",
-      "voice_bytes": 29234,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/clessidra.bin",
-      "firmware_size": 70772,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300112C5",
-      "crc32": "0xF494C15E",
-      "sha256": "ddb3a1fcfd20b2e7a07169cc81de19b09cd6381f657d6c306b38207a0186579f"
-    },
-    {
       "id": "degenerator",
       "name": "TouchDegenerator",
       "spoken": "Touch Degenerator",
@@ -235,98 +175,6 @@
       "sha256": "49344815e0bb58cc12894040359490b3a332036b997388d47635806fe596aef0"
     },
     {
-      "id": "glor-na-si",
-      "name": "Gl\u00f3r na S\u00ed",
-      "spoken": "Glor na Shee",
-      "collection": "community",
-      "author": {
-        "name": "Joe Holland (SquareWave Studio)",
-        "url": "https://squarewave-studio.github.io/glor-na-si/"
-      },
-      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
-      "repo": "https://github.com/squarewave-studio/glor-na-si",
-      "tags": [
-        "looper",
-        "sampler",
-        "ambient"
-      ],
-      "commit_sha": "9ac668108d1136fd6f9c18a83577f751077d3a7e",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/glor-na-si.wav",
-      "voice_pcm": "catalog/voices/glor-na-si.pcm",
-      "voice_bytes": 39170,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/glor-na-si.bin",
-      "firmware_size": 70388,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300107D1",
-      "crc32": "0x0DF00413",
-      "sha256": "90565cbeab0114806c9cf4b0185bc2209969766e1c3c4ed5cda541825a0c9fb9"
-    },
-    {
-      "id": "lapses",
-      "name": "Lapses",
-      "spoken": "Lapses",
-      "collection": "community",
-      "author": {
-        "name": "Ben Hoang",
-        "url": "https://github.com/Oran2009"
-      },
-      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
-      "repo": "https://github.com/Oran2009/lapses",
-      "tags": [
-        "drone",
-        "synth"
-      ],
-      "commit_sha": "d7a51de14245cb08141a192cfcd42aea663bd94e",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/lapses.wav",
-      "voice_pcm": "catalog/voices/lapses.pcm",
-      "voice_bytes": 28732,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/lapses.bin",
-      "firmware_size": 69136,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x24008809",
-      "crc32": "0x8ADFA171",
-      "sha256": "26e81769d842cab9fd6f798e8cfaac83c570e92d64fa35841d0daa49f120db43"
-    },
-    {
-      "id": "nuut",
-      "name": "Nuut",
-      "spoken": "Nuut",
-      "collection": "community",
-      "author": {
-        "name": "Daniela Bevilacqua (Elaviolet)",
-        "url": "https://ametistawaves.com/nuut"
-      },
-      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
-      "repo": "https://github.com/elaviolet/nuut",
-      "tags": [
-        "generative",
-        "synth",
-        "midi"
-      ],
-      "commit_sha": "349999605a6356640c4971267ebf02d08a3a958e",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/nuut.wav",
-      "voice_pcm": "catalog/voices/nuut.pcm",
-      "voice_bytes": 18590,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/nuut.bin",
-      "firmware_size": 86688,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x24009889",
-      "crc32": "0xC9FE7D9B",
-      "sha256": "cd1e3af55ff859fe2dc22eaa9deb0fa667fb744dbe8e7cc98403a0054502c76b"
-    },
-    {
       "id": "terrarium",
       "name": "Terrarium",
       "spoken": "Terrarium",
@@ -356,68 +204,6 @@
       "reset_handler": "0x90047CA5",
       "crc32": "0x123FBB5E",
       "sha256": "6dbb9b78d5d6702e03366b5cd657cde8aae7bce6ea438f333a99b8a6e5828025"
-    },
-    {
-      "id": "touch-ping",
-      "name": "Touch PING",
-      "spoken": "Touch Ping",
-      "collection": "community",
-      "author": {
-        "name": "Hudson Kwantes",
-        "url": "https://github.com/hudsonkwantes"
-      },
-      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
-      "repo": "https://github.com/hudsonkwantes/TouchPing",
-      "tags": [
-        "drum",
-        "fx",
-        "experimental"
-      ],
-      "commit_sha": "b85b511ef4ae845f29f8c3b6fdc0dac3a67e4611",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/touch-ping.wav",
-      "voice_pcm": "catalog/voices/touch-ping.pcm",
-      "voice_bytes": 32094,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/touch-ping.bin",
-      "firmware_size": 56972,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x24008759",
-      "crc32": "0xD800848F",
-      "sha256": "c6e2cddd039d3042a9fa4be2dd52078b5337e3ab7af0a0546ac00d42504ef62a"
-    },
-    {
-      "id": "touchbends",
-      "name": "TouchBends",
-      "spoken": "Touch Bends",
-      "collection": "community",
-      "author": {
-        "name": "Vincent Maurer",
-        "url": "https://github.com/vincentltm"
-      },
-      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
-      "repo": "https://github.com/vincentltm/TouchBends",
-      "tags": [
-        "fx",
-        "looper",
-        "experimental"
-      ],
-      "commit_sha": "922cb36df70fa7eaed4439e7374501db69cbe8d4",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/touchbends.wav",
-      "voice_pcm": "catalog/voices/touchbends.pcm",
-      "voice_bytes": 35438,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/touchbends.bin",
-      "firmware_size": 129728,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x24005669",
-      "crc32": "0x8B0E9C00",
-      "sha256": "610da84108a1a1cc9f24c0399da1d1172f4051980d297491a9d36b49ca40057c"
     },
     {
       "id": "touchcreek",
@@ -543,36 +329,6 @@
       "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9"
     },
     {
-      "id": "touchtape",
-      "name": "TouchTape",
-      "spoken": "Touch Tape",
-      "collection": "community",
-      "author": {
-        "name": "Mykyta Loginov",
-        "url": "https://github.com/NikitaLoginov"
-      },
-      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
-      "repo": "https://github.com/NikitaLoginov/touch_tape",
-      "tags": [
-        "looper",
-        "fx"
-      ],
-      "commit_sha": "e4556ebf5b99dd17d6f0fffc733ad6df2ff1b517",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
-      "voice_wav": "catalog/voices/touchtape.wav",
-      "voice_pcm": "catalog/voices/touchtape.pcm",
-      "voice_bytes": 32652,
-      "firmware_ready": true,
-      "firmware_bin": "catalog/firmware/touchtape.bin",
-      "firmware_size": 80732,
-      "firmware_kind": "sram",
-      "exec_region": "SRAM",
-      "reset_handler": "0x2400872D",
-      "crc32": "0xC58B9641",
-      "sha256": "ff1f013a1711301ec50cbdea1fb6f2544ca206f94c5eb3bef8bbe2e78816cdc6"
-    },
-    {
       "id": "touchvink",
       "name": "TouchVink",
       "spoken": "Touch Vink",
@@ -631,6 +387,250 @@
       "reset_handler": "0x90044685",
       "crc32": "0xB5CAF898",
       "sha256": "5d251bd76c582b3c0e8f24be77ab7924a27b580e9dbd2173e845ce34596cd195"
+    },
+    {
+      "id": "clessidra",
+      "name": "Clessidra",
+      "spoken": "Clessidra",
+      "collection": "residency",
+      "author": {
+        "name": "Francesco Di Maggio",
+        "url": "https://francescodimaggio.nl/clessidra/"
+      },
+      "description": "A real-time granular touch sampler inspired by the hourglass for stretching, freezing and slicing time.",
+      "repo": "https://github.com/francesco-di-maggio/clessidra",
+      "tags": [
+        "granular",
+        "sampler"
+      ],
+      "commit_sha": "f93388fce573874d8879de184adedf92be13691b",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/clessidra.wav",
+      "voice_pcm": "catalog/voices/clessidra.pcm",
+      "voice_bytes": 29234,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/clessidra.bin",
+      "firmware_size": 70772,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300112C5",
+      "crc32": "0xF494C15E",
+      "sha256": "ddb3a1fcfd20b2e7a07169cc81de19b09cd6381f657d6c306b38207a0186579f"
+    },
+    {
+      "id": "touchbends",
+      "name": "TouchBends",
+      "spoken": "Touch Bends",
+      "collection": "residency",
+      "author": {
+        "name": "Vincent Maurer",
+        "url": "https://github.com/vincentltm"
+      },
+      "description": "A virtual circuit bending lab for the Synthux Simple Touch: a lo-fi delay you bend with your fingers, from chorus to glitchy looper and nasty distortion.",
+      "repo": "https://github.com/vincentltm/TouchBends",
+      "tags": [
+        "fx",
+        "looper",
+        "experimental"
+      ],
+      "commit_sha": "922cb36df70fa7eaed4439e7374501db69cbe8d4",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchbends.wav",
+      "voice_pcm": "catalog/voices/touchbends.pcm",
+      "voice_bytes": 35438,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchbends.bin",
+      "firmware_size": 129728,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24005669",
+      "crc32": "0x8B0E9C00",
+      "sha256": "610da84108a1a1cc9f24c0399da1d1172f4051980d297491a9d36b49ca40057c"
+    },
+    {
+      "id": "lapses",
+      "name": "Lapses",
+      "spoken": "Lapses",
+      "collection": "residency",
+      "author": {
+        "name": "Ben Hoang",
+        "url": "https://github.com/Oran2009"
+      },
+      "description": "A (weird) polyphonic drone synthesizer for the Synthux Simple Touch, with a set of constraints that are meant to be broken.",
+      "repo": "https://github.com/Oran2009/lapses",
+      "tags": [
+        "drone",
+        "synth"
+      ],
+      "commit_sha": "d7a51de14245cb08141a192cfcd42aea663bd94e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/lapses.wav",
+      "voice_pcm": "catalog/voices/lapses.pcm",
+      "voice_bytes": 28732,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/lapses.bin",
+      "firmware_size": 69136,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24008809",
+      "crc32": "0x8ADFA171",
+      "sha256": "26e81769d842cab9fd6f798e8cfaac83c570e92d64fa35841d0daa49f120db43"
+    },
+    {
+      "id": "nuut",
+      "name": "Nuut",
+      "spoken": "Nuut",
+      "collection": "residency",
+      "author": {
+        "name": "Daniela Bevilacqua (Elaviolet)",
+        "url": "https://ametistawaves.com/nuut"
+      },
+      "description": "A polyphonic generative synthesizer driven by planetary motion and astrological aspects, with a web visualiser connected over MIDI or playable in the browser.",
+      "repo": "https://github.com/elaviolet/nuut",
+      "tags": [
+        "generative",
+        "synth",
+        "midi"
+      ],
+      "commit_sha": "349999605a6356640c4971267ebf02d08a3a958e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/nuut.wav",
+      "voice_pcm": "catalog/voices/nuut.pcm",
+      "voice_bytes": 18590,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/nuut.bin",
+      "firmware_size": 86688,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24009889",
+      "crc32": "0xC9FE7D9B",
+      "sha256": "cd1e3af55ff859fe2dc22eaa9deb0fa667fb744dbe8e7cc98403a0054502c76b"
+    },
+    {
+      "id": "glor-na-si",
+      "name": "Gl\u00f3r na S\u00ed",
+      "spoken": "Glor na Shee",
+      "collection": "residency",
+      "author": {
+        "name": "Joe Holland (SquareWave Studio)",
+        "url": "https://squarewave-studio.github.io/glor-na-si/"
+      },
+      "description": "Inspired by the passage and chamber at Newgrange: layer voices, frame drum and stone taps in loops, then walk towards an imagined ceremony inside the mound.",
+      "repo": "https://github.com/squarewave-studio/glor-na-si",
+      "tags": [
+        "looper",
+        "sampler",
+        "ambient"
+      ],
+      "commit_sha": "9ac668108d1136fd6f9c18a83577f751077d3a7e",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/glor-na-si.wav",
+      "voice_pcm": "catalog/voices/glor-na-si.pcm",
+      "voice_bytes": 39170,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/glor-na-si.bin",
+      "firmware_size": 70388,
+      "firmware_kind": "sram",
+      "exec_region": "RAM_D2",
+      "reset_handler": "0x300107D1",
+      "crc32": "0x0DF00413",
+      "sha256": "90565cbeab0114806c9cf4b0185bc2209969766e1c3c4ed5cda541825a0c9fb9"
+    },
+    {
+      "id": "touchtape",
+      "name": "TouchTape",
+      "spoken": "Touch Tape",
+      "collection": "residency",
+      "author": {
+        "name": "Mykyta Loginov",
+        "url": "https://github.com/NikitaLoginov"
+      },
+      "description": "A digital vintage tape looper with aging, tape textures and noise, inspired by Basinski's Disintegration Loops.",
+      "repo": "https://github.com/NikitaLoginov/touch_tape",
+      "tags": [
+        "looper",
+        "fx"
+      ],
+      "commit_sha": "e4556ebf5b99dd17d6f0fffc733ad6df2ff1b517",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchtape.wav",
+      "voice_pcm": "catalog/voices/touchtape.pcm",
+      "voice_bytes": 32652,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchtape.bin",
+      "firmware_size": 80732,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x2400872D",
+      "crc32": "0xC58B9641",
+      "sha256": "ff1f013a1711301ec50cbdea1fb6f2544ca206f94c5eb3bef8bbe2e78816cdc6"
+    },
+    {
+      "id": "ceres",
+      "name": "Ceres",
+      "spoken": "Ceres",
+      "collection": "residency",
+      "author": {
+        "name": "Chris Ades (Volt Arcana)",
+        "url": "https://github.com/chrisades"
+      },
+      "description": "A polytrillic synthesizer whose alternating tones morph into extraterrestrial soundscapes, inspired by a 1989 tape from a crop circle investigation.",
+      "repo": "https://github.com/chrisades/Ceres",
+      "tags": [
+        "synth",
+        "experimental"
+      ],
+      "commit_sha": "f10808c94c03465c3536db75def9bcc150e9110d",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/ceres.wav",
+      "voice_pcm": "catalog/voices/ceres.pcm",
+      "voice_bytes": 29428,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/ceres.bin",
+      "firmware_size": 57208,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240087D1",
+      "crc32": "0x98BD2375",
+      "sha256": "d5c084f700729da26a7321b76aa391918a197c59f4705f98367bb165d3669455"
+    },
+    {
+      "id": "touch-ping",
+      "name": "Touch PING",
+      "spoken": "Touch Ping",
+      "collection": "residency",
+      "author": {
+        "name": "Hudson Kwantes",
+        "url": "https://github.com/hudsonkwantes"
+      },
+      "description": "A percussive filter bank for experimental percussion, polymetric rhythms and spectral processing: seven resonant voices, each with its own step sequencer.",
+      "repo": "https://github.com/hudsonkwantes/TouchPing",
+      "tags": [
+        "drum",
+        "fx",
+        "experimental"
+      ],
+      "commit_sha": "b85b511ef4ae845f29f8c3b6fdc0dac3a67e4611",
+      "built_at": "2026-12-08T00:13:37Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touch-ping.wav",
+      "voice_pcm": "catalog/voices/touch-ping.pcm",
+      "voice_bytes": 32094,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touch-ping.bin",
+      "firmware_size": 56972,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x24008759",
+      "crc32": "0xD800848F",
+      "sha256": "c6e2cddd039d3042a9fa4be2dd52078b5337e3ab7af0a0546ac00d42504ef62a"
     }
   ]
 }

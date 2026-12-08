@@ -1,30 +1,29 @@
-/* MultiTouch — Browser 3-Bank (30-Slot) Binary Packer + WebDFU Flasher
-   Matches common/pack_format.h (v2) and tools/pack_cli.py byte-for-byte. */
+/* MultiTouch — 3-Bank Binary Packer + WebDFU Flasher (no audio preview) */
 (() => {
   'use strict';
 
   const PACK_BASE_OFFSET    = 0x0C0000;
   const ADDR_INTERNAL       = 0x08000000;
+  const ADDR_QSPI_SOLO      = 0x90040000;
   const ADDR_PACK_QSPI      = 0x900C0000;
   const PACK_MAX_END_OFFSET = 0x7D0000;
-  const PACK_BUDGET_BYTES   = PACK_MAX_END_OFFSET - PACK_BASE_OFFSET; // 7,405,568 B
+  const PACK_BUDGET_BYTES   = PACK_MAX_END_OFFSET - PACK_BASE_OFFSET;
   const SRAM_MAX_BYTES      = 480 * 1024;
   const RAM_D2_MAX_BYTES    = 256 * 1024;
   const QSPI_STAGE_MAX      = 512 * 1024;
 
   const PACK_MAGIC          = 0x324C4D54; // "TML2"
   const PACK_VERSION        = 2;
-  const NUM_BANKS           = 3;          // Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3
+  const NUM_BANKS           = 3;          // Switch A: Up=Official, Center=Community, Down=Residency
   const PADS_PER_BANK       = 10;         // P00..P09
-  const NUM_SLOTS           = NUM_BANKS * PADS_PER_BANK; // 30 slots
+  const NUM_SLOTS           = NUM_BANKS * PADS_PER_BANK;
   const HEADER_PREFIX_SIZE  = 64;
   const SLOT_SIZE           = 80;
-  const HEADER_SIZE         = HEADER_PREFIX_SIZE + NUM_SLOTS * SLOT_SIZE + 4; // 2,468 B
+  const HEADER_SIZE         = HEADER_PREFIX_SIZE + NUM_SLOTS * SLOT_SIZE + 4; // 2468 B
 
   const SLOT_FLAG_OCCUPIED  = 1 << 0;
   const SLOT_FLAG_QSPI_XIP  = 1 << 1;
 
-  // IEEE 802.3 CRC-32
   const CRC_TABLE = (() => {
     const t = new Uint32Array(256);
     for (let i = 0; i < 256; i++) {
@@ -43,7 +42,6 @@
     return (~c) >>> 0;
   }
 
-  // Classify Cortex-M7 vector table: returns 'sram' | 'qspi' | 'internal' | 'unknown'
   function classifyFirmware(buf) {
     if (!buf || buf.byteLength < 8) return { kind: 'unknown', region: 'UNKNOWN', sp: 0, reset: 0 };
     const v = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength);
@@ -69,7 +67,6 @@
     targetU8.set(enc.subarray(0, n), offset);
   }
 
-  // Builds the complete contiguous 3-bank QSPI pack Uint8Array starting at 0x900C0000
   function buildPackBinary({
     slots,
     defaultSlot = 0,
@@ -111,7 +108,6 @@
     const headerBuf = new ArrayBuffer(HEADER_SIZE);
     const headerU8  = new Uint8Array(headerBuf);
     const headerDV  = new DataView(headerBuf);
-
     const seedParts = [];
 
     for (let i = 0; i < NUM_SLOTS; i++) {
@@ -119,26 +115,22 @@
       const base = HEADER_PREFIX_SIZE + i * SLOT_SIZE;
       if (!s || !s.fwBytes) continue;
 
-      const bankNum = Math.floor(i / PADS_PER_BANK) + 1;
-      const padNum  = i % PADS_PER_BANK;
-      const slotLbl = `Bank ${bankNum} P0${padNum}`;
-
       const fwU8 = new Uint8Array(s.fwBytes);
       const info = classifyFirmware(fwU8);
       if (info.kind === 'internal') {
-        throw new Error(`${slotLbl} (${s.name}) is linked for internal flash (BOOT_NONE). Compile with APP_TYPE=BOOT_SRAM.`);
+        throw new Error(`${s.name} is linked for internal flash (BOOT_NONE).`);
       }
       if (info.kind !== 'sram' && info.kind !== 'qspi') {
-        throw new Error(`${slotLbl} (${s.name}) is not a valid Daisy BOOT_SRAM or BOOT_QSPI binary.`);
+        throw new Error(`${s.name} is not a valid Daisy binary.`);
       }
       if (info.region === 'SRAM' && fwU8.byteLength > SRAM_MAX_BYTES) {
-        throw new Error(`${slotLbl} (${s.name}) exceeds 480 KB BOOT_SRAM limit.`);
+        throw new Error(`${s.name} exceeds 480 KB BOOT_SRAM limit.`);
       }
       if (info.region === 'RAM_D2' && fwU8.byteLength > RAM_D2_MAX_BYTES) {
-        throw new Error(`${slotLbl} (${s.name}) exceeds 256 KB RAM_D2 limit.`);
+        throw new Error(`${s.name} exceeds 256 KB RAM_D2 limit.`);
       }
       if (info.kind === 'qspi' && fwU8.byteLength > QSPI_STAGE_MAX) {
-        throw new Error(`${slotLbl} (${s.name}) exceeds 512 KB BOOT_QSPI staging window.`);
+        throw new Error(`${s.name} exceeds 512 KB BOOT_QSPI window.`);
       }
 
       const flags = SLOT_FLAG_OCCUPIED | (info.kind === 'qspi' ? SLOT_FLAG_QSPI_XIP : 0);
@@ -172,7 +164,7 @@
 
     const totalBytes = HEADER_SIZE + payloadLen;
     if (totalBytes > PACK_BUDGET_BYTES) {
-      throw new Error(`Pack size (${(totalBytes / 1048576).toFixed(2)} MB) exceeds safe 7.06 MB QSPI budget.`);
+      throw new Error(`Pack exceeds safe QSPI capacity (${(totalBytes / 1048576).toFixed(2)} MB).`);
     }
 
     const seedLen = seedParts.reduce((a, b) => a + b.length, 0) + 4;
@@ -211,49 +203,8 @@
     return { bytes: out, packId, totalBytes };
   }
 
-  // Transcode any browser-decodable audio file (.wav, .mp3, .m4a) to 24 kHz 16-bit mono PCM
-  async function decodeAudioTo24kPcm(arrayBuffer) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    try {
-      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
-      const length = Math.max(1, Math.ceil(decoded.duration * 24000));
-      const offline = new OfflineAudioContext(1, length, 24000);
-      const src = offline.createBufferSource();
-      src.buffer = decoded;
-      src.connect(offline.destination);
-      src.start(0);
-      const rendered = await offline.startRendering();
-      const ch = rendered.getChannelData(0);
-      const pcm = new Int16Array(ch.length);
-      for (let i = 0; i < ch.length; i++) {
-        const s = Math.max(-1, Math.min(1, ch[i]));
-        pcm[i] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
-      }
-      return pcm.buffer;
-    } finally {
-      ctx.close();
-    }
-  }
-
-  let activeAudioCtx = null;
-  async function playPcm24k(pcmBuffer) {
-    if (!pcmBuffer || !pcmBuffer.byteLength) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!activeAudioCtx) activeAudioCtx = new AudioCtx();
-    if (activeAudioCtx.state === 'suspended') await activeAudioCtx.resume();
-    const samples = new Int16Array(pcmBuffer);
-    const audioBuf = activeAudioCtx.createBuffer(1, samples.length, 24000);
-    const ch = audioBuf.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) ch[i] = samples[i] / 32768;
-    const src = activeAudioCtx.createBufferSource();
-    src.buffer = audioBuf;
-    src.connect(activeAudioCtx.destination);
-    src.start();
-  }
-
   async function flashDfuTarget({ bytes, targetAddress, expectQspi, onStep, onProgress }) {
-    if (!navigator.usb) throw new Error('WebUSB is not available in this browser (use Chrome, Edge, or Brave).');
+    if (!navigator.usb) throw new Error('WebUSB requires Chrome or Edge.');
     const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
     const list = dfu.findDeviceDfuInterfaces(usb);
     if (list.some(i => i.name == null)) {
@@ -274,18 +225,12 @@
     let chosen = null;
     if (expectQspi) {
       if (!qspiItf) {
-        throw new Error(
-          'Daisy is currently in ST ROM DFU mode (internal flash). ' +
-          'Install the MultiTouch Bootloader in Step 1 first — or if installed, hold P10 + P11 on Reset, then hold P10 for 2s to enter QSPI Update Mode.'
-        );
+        throw new Error('Device is in ROM DFU. Install bootloader first, or hold P10+P11 on Reset then hold P10 for 2s.');
       }
       chosen = qspiItf;
     } else {
       if (!intItf || qspiItf) {
-        throw new Error(
-          'To install the MultiTouch Bootloader to internal flash (0x08000000), put Daisy Seed in ST ROM DFU mode: ' +
-          'hold BOOT on Daisy Seed, tap RESET, then release BOOT.'
-        );
+        throw new Error('Put Daisy Seed in ROM DFU: hold BOOT, tap RESET, release BOOT.');
       }
       chosen = intItf;
     }
@@ -297,7 +242,7 @@
 
     const seg = dev.getSegment(targetAddress);
     if (!seg || !seg.writable) {
-      throw new Error(`Device does not expose 0x${targetAddress.toString(16)} as writable.`);
+      throw new Error(`Address 0x${targetAddress.toString(16)} is not writable on this interface.`);
     }
     dev.startAddress = targetAddress;
     await dev.open();
@@ -318,6 +263,7 @@
   window.TMLPacker = {
     PACK_BUDGET_BYTES,
     ADDR_INTERNAL,
+    ADDR_QSPI_SOLO,
     ADDR_PACK_QSPI,
     NUM_BANKS,
     PADS_PER_BANK,
@@ -325,8 +271,6 @@
     HEADER_SIZE,
     classifyFirmware,
     buildPackBinary,
-    decodeAudioTo24kPcm,
-    playPcm24k,
     flashDfuTarget,
   };
 })();
