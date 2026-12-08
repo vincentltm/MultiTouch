@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MultiTouch · Synthux Touch 2 Multi-Loader</title>
-  <meta name="description" content="MultiTouch: pack up to 10 official and community instruments with spoken audio names onto the Synthux Touch 2.">
+  <meta name="description" content="MultiTouch: pack up to 30 official and community instruments across 3 Switch A banks with spoken audio names onto the Synthux Touch 2.">
   <link rel="stylesheet" href="https://use.typekit.net/jrx7dbc.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -26,23 +26,31 @@
   <div class="page-wrap">
     <div class="banner" role="note">
       <span>
-        <strong>MultiTouch 10-slot pack builder:</strong> Assign official &amp; community Touch 2 firmwares to pads <strong>P00–P09</strong>.
-        Hold <strong>P10 + P11</strong> on Reset to browse instruments by spoken voice name; tap <strong>P11</strong> to boot or hold <strong>P10</strong> for USB update mode.
+        <strong>MultiTouch 30-slot pack builder (3 Banks × 10 Pads):</strong> Hold <strong>P10 + P11</strong> on Reset to open the Spoken Boot Menu, flip <strong>Switch A</strong> (<em>Up / Center / Down</em>) for Banks 1–3, tap <strong>P00–P09</strong> to hear names, and tap <strong>P11</strong> to boot!
       </span>
-      <button type="button" class="btn-outline" id="btnLoadPreset" style="border-color:#1a1a1a;color:#1a1a1a;">Auto-fill Ready Slots</button>
+      <button type="button" class="btn-outline" id="btnLoadAll" style="border-color:#1a1a1a;color:#1a1a1a;">Load All 19 Instruments</button>
     </div>
 
     <h1>MultiTouch · Firmware Packer</h1>
 
     <section class="workbench" aria-label="Touch 2 Pad Configurator">
-      <!-- Left: Physical Touch 2 Pad Surface (P10/P11 top controls + P00..P09 10 slots) -->
+      <!-- Left: Switch A Bank Selector + Physical Touch 2 Pad Surface -->
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>1. Assign Pads (P00–P09)</h2>
-            <p class="subhint">Click a pad to target it, then pick an instrument below or drop a custom <code>.bin</code>.</p>
+            <h2>1. Choose Bank (Switch A) &amp; Pad (P00–P09)</h2>
+            <p class="subhint">3 banks × 10 pads = 30 slots — holds every official &amp; community firmware at once.</p>
           </div>
-          <button type="button" class="btn-ghost" id="btnClearAll">Clear All</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-ghost" id="btnClearBank">Clear Bank</button>
+            <button type="button" class="btn-ghost" id="btnClearAll">Clear All</button>
+          </div>
+        </div>
+
+        <!-- Switch A 3-Position Bank Selector -->
+        <div class="switch-a-bar" role="group" aria-label="Switch A Bank Selector">
+          <span class="switch-a-label">Switch A (Left Toggle):</span>
+          <div class="switch-a-tabs" id="bankTabs"></div>
         </div>
 
         <div class="touch2-board">
@@ -59,7 +67,7 @@
 
             <div class="menu-bridge">
               <strong>Hold P10 + P11 on Reset</strong>
-              <span>Opens Spoken Boot Menu</span>
+              <span>Switch A selects Bank 1–3</span>
               <button type="button" class="icon-btn" id="btnPreviewMenuVoice" title="Audition Menu Greeting">🔊 "Select instrument"</button>
             </div>
 
@@ -113,12 +121,12 @@
           <div class="action-row-2">
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack .bin ↓</button>
             <label class="btn-ghost" style="cursor:pointer;text-align:center;">
-              Custom .bin → <span id="lblCustomSlot">P00</span>
+              Custom .bin → <span id="lblCustomSlot">B1·P00</span>
               <input type="file" id="inputCustomBin" accept=".bin,application/octet-stream" hidden>
             </label>
           </div>
           <label class="btn-ghost" style="cursor:pointer;text-align:center;">
-            Optional Custom Voice (.wav/.mp3) → <span id="lblCustomVoiceSlot">P00</span>
+            Optional Custom Voice (.wav/.mp3) → <span id="lblCustomVoiceSlot">B1·P00</span>
             <input type="file" id="inputCustomVoice" accept="audio/*" hidden>
           </label>
           <p class="subhint" id="packStatusMsg" aria-live="polite"></p>
@@ -138,7 +146,7 @@
     <section class="panel" aria-labelledby="catalogHeading">
       <div class="panel-head">
         <h2 id="catalogHeading">3. Instrument Catalog (<span id="catalogCount">0</span>)</h2>
-        <p class="subhint">Assigning into highlighted pad <strong id="lblTargetPad" style="color:var(--cream)">P00</strong></p>
+        <p class="subhint">Assigning into highlighted slot <strong id="lblTargetPad" style="color:var(--cream)">Bank 1 · P00</strong></p>
       </div>
       <ul class="instrument-grid" id="instrumentGrid"></ul>
     </section>
@@ -146,7 +154,7 @@
     <footer>
       <p>
         Built on the <a href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">Synthux Community Instruments</a>
-        catalog &amp; Electrosmith <code>libDaisy</code> / <code>WebDFU</code> · Internal Bootloader: <code>0x08000000</code> (40 KB) · Pack Base: <code>0x900C0000</code>
+        catalog &amp; Electrosmith <code>libDaisy</code> / <code>WebDFU</code> · Internal Bootloader: <code>0x08000000</code> (41 KB) · Pack Base: <code>0x900C0000</code>
       </p>
     </footer>
   </div>
@@ -154,32 +162,32 @@
   <!-- WebUSB 2-Step Flash Modal -->
   <dialog class="flash" id="flashDialog">
     <div class="mhead">
-      <span>Upload Multi-Loader Pack to Touch 2</span>
+      <span>Upload MultiTouch Pack to Touch 2</span>
       <button type="button" class="btn-outline" id="btnCloseDialog">Close</button>
     </div>
 
     <div class="step-box">
-      <h3>Step 1 · Once per Touch 2: Install Multi-Bootloader (40 KB → 0x08000000)</h3>
+      <h3>Step 1 · Once per Touch 2: Install MultiTouch Bootloader (41 KB → 0x08000000)</h3>
       <ol>
         <li>Connect Touch 2 via USB data cable.</li>
         <li>On the Daisy Seed, hold <strong>BOOT</strong>, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
-        <li>Click <strong>Install Multi-Bootloader</strong> and pick <em>DFU in FS Mode</em>. On first boot with blank QSPI, it automatically enters QSPI Update Mode!</li>
+        <li>Click <strong>Install MultiTouch Bootloader</strong> and pick <em>DFU in FS Mode</em>. On first boot with blank QSPI, it automatically enters QSPI Update Mode!</li>
       </ol>
       <div class="flash-controls">
-        <button type="button" class="btn-outline" id="btnFlashBootloader">Install Multi-Bootloader</button>
+        <button type="button" class="btn-outline" id="btnFlashBootloader">Install MultiTouch Bootloader</button>
         <progress id="progBoot" max="1" value="0" hidden></progress>
       </div>
       <div class="status-line" id="statusBoot"></div>
     </div>
 
     <div class="step-box">
-      <h3>Step 2 · Flash Your 10-Slot Pack (<span id="dialogPackKb">0 KB</span> → 0x900C0000)</h3>
+      <h3>Step 2 · Flash Your 3-Bank Pack (<span id="dialogPackKb">0 KB</span> → 0x900C0000)</h3>
       <ol>
         <li>If updating an existing pack: hold <strong>P10 + P11</strong> while tapping <strong>RESET</strong>, then hold <strong>P10 (Top-Left)</strong> for 2 seconds until it says <em>"Update mode"</em> (LED breathes smoothly).</li>
-        <li>Click <strong>Flash 10-Slot Pack</strong> and select <em>Touch 2 Multi-Bootloader</em>.</li>
+        <li>Click <strong>Flash MultiTouch Pack</strong> and select <em>MultiTouch Bootloader</em>.</li>
       </ol>
       <div class="flash-controls">
-        <button type="button" class="btn-solid" id="btnFlashPack">Flash 10-Slot Pack</button>
+        <button type="button" class="btn-solid" id="btnFlashPack">Flash MultiTouch Pack</button>
         <progress id="progPack" max="1" value="0" hidden></progress>
       </div>
       <div class="status-line" id="statusPack"></div>
@@ -189,7 +197,7 @@
       <summary style="cursor:pointer;color:var(--cream);font-size:13.5px;font-weight:600;">Or flash from terminal with dfu-util</summary>
       <p class="subhint" style="margin:8px 0 6px;">1. One-time internal flash bootloader (in ST ROM DFU mode):</p>
       <code class="cmd">dfu-util -a 0 -s 0x08000000:leave -D multitouch_boot.bin -d ,0483:df11</code>
-      <p class="subhint" style="margin:10px 0 6px;">2. Flash downloaded 10-slot pack to QSPI (in MultiTouch Update Mode):</p>
+      <p class="subhint" style="margin:10px 0 6px;">2. Flash downloaded 3-bank pack to QSPI (in MultiTouch Update Mode):</p>
       <code class="cmd">dfu-util -a 0 -s 0x900C0000:leave -D multitouch_pack.bin -d ,0483:df11</code>
     </details>
   </dialog>

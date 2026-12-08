@@ -1,8 +1,8 @@
-# MultiTouch · 10-Slot Multi-Loader & Web Packer for Synthux Touch 2
+# MultiTouch · 3-Bank (30-Slot) Multi-Loader & Web Packer for Synthux Touch 2
 
-**MultiTouch** is a zero-modification multi-firmware bootloader (`40.4 KB` in internal flash) and `community-instruments`-styled Static Web Packer for the **Synthux Touch 2** (Daisy Seed).
+**MultiTouch** is a zero-modification multi-firmware bootloader (`41.7 KB` in internal flash) and `community-instruments`-styled Static Web Packer for the **Synthux Touch 2** (Daisy Seed).
 
-Hold **`P10 + P11`** across Reset to open an eyes-free **Spoken Boot Menu**: tap any of the 10 lower pads (**`P00`–`P09`**) to hear that slot's prerecorded spoken name, tap **`P11` (Top-Right)** to boot it, or hold **`P10` (Top-Left)** for 2 seconds to enter USB QSPI Update Mode without ever opening the enclosure.
+Hold **`P10 + P11`** across Reset to open an eyes-free **Spoken Boot Menu**: flip **Switch A** (*Up / Center / Down*) to select **Bank 1, Bank 2, or Bank 3** (30 slots total — enough to hold all 19 official & community Touch 2 instruments at once with 11 slots to spare!), tap **`P00`–`P09`** to hear each slot's prerecorded spoken name, tap **`P11` (Top-Right)** to boot it, or hold **`P10` (Top-Left)** for 2 seconds to enter USB QSPI Update Mode.
 
 ---
 
@@ -10,10 +10,11 @@ Hold **`P10 + P11`** across Reset to open an eyes-free **Spoken Boot Menu**: tap
 
 | Context | Gesture | Action |
 | :--- | :--- | :--- |
-| **Power-On / Reset** | Normal (no combo) | Boots last-selected instrument in ~5 ms with 100% pristine peripherals |
+| **Power-On / Reset** | Normal (no combo) | Boots last-selected instrument in ~5 ms (independent of Switch A/B position) |
 | **Power-On / Reset** | Hold **`P10 + P11`** | Enters **Spoken Boot Menu** (*"Select instrument"*) |
-| **In Boot Menu** | Tap **`P00` – `P09`** | Selects slot `0..9` and speaks its prerecorded instrument name |
-| **In Boot Menu** | Tap **`P11`** *(or hold slot pad 1.3s)* | Saves slot to wear-leveled QSPI journal & reboots cleanly into instrument |
+| **In Boot Menu** | Flip **Switch A** (`Up / Center / Down`) | Selects **Bank 1 / Bank 2 / Bank 3** (`3 × 10 = 30 slots`) and speaks *"Bank 1–3"* |
+| **In Boot Menu** | Tap **`P00` – `P09`** | Selects slot in active bank and speaks its prerecorded instrument name |
+| **In Boot Menu** | Tap **`P11`** *(or hold slot pad 1.3s)* | Saves slot (`0..29`) to wear-leveled QSPI journal & reboots cleanly into instrument |
 | **In Boot Menu** | Hold **`P10`** (1.8s) | Speaks *"Update mode"* and enters **USB QSPI DFU Mode** (`0483:df11`) |
 | **In DFU Mode** | Tap **`P11`** | Exits DFU Mode back to the active instrument |
 

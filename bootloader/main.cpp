@@ -296,7 +296,7 @@ const tml::PackHeader* GetValidPack() {
     if (hdr->magic != tml::kPackMagic || hdr->version != tml::kPackVersion) {
         return nullptr;
     }
-    if (hdr->slot_count != tml::kNumSlots) {
+    if (hdr->pads_per_bank != tml::kPadsPerBank || hdr->bank_count != tml::kNumBanks) {
         return nullptr;
     }
     uint32_t calc = tml::Crc32(hdr, sizeof(tml::PackHeader) - sizeof(uint32_t));
@@ -307,7 +307,9 @@ const tml::PackHeader* GetValidPack() {
 }
 
 bool IsSlotValid(const tml::PackHeader* hdr, uint8_t slot) {
-    if (!hdr || slot >= tml::kNumSlots) return false;
+    if (!hdr || slot >= tml::kNumSlots) {
+        return false;
+    }
     const auto& s = hdr->slots[slot];
     if ((s.flags & tml::kSlotFlagOccupied) == 0) return false;
     if (s.fw_size < 16 || s.fw_offset < tml::kPackBaseOffset) return false;
@@ -501,19 +503,46 @@ void BootSlot(const tml::PackHeader* hdr, uint8_t slot) {
 }
 
 // ============================================================================
-// Interactive Spoken Boot Menu (10 Slots P00..P09, P11 = Confirm, P10 = DFU)
+// 3-Bank Interactive Spoken Boot Menu (Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3)
+//   - Switch A selects Bank 1..3 (3 x 10 pads = 30 slots)
+//   - Tapping P00..P09 previews & speaks the slot in the active Switch A bank
+//   - Tapping P11 (or holding a slot pad 1.3s) confirms & boots!
+//   - Holding P10 (1.8s) enters USB QSPI DFU Update Mode!
 // ============================================================================
+uint8_t ReadSwitchABank(Switch3& sw_a) {
+    int pos = sw_a.Read();
+    if (pos == Switch3::POS_UP)   return 0; // Up     = Bank 1
+    if (pos == Switch3::POS_DOWN) return 2; // Down   = Bank 3
+    return 1;                               // Center = Bank 2
+}
+
+void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
+    float root = 330.0f + bank * 66.0f;
+    TriggerTone(0, root,        0.11f, 0.9991f);
+    TriggerTone(1, root * 1.5f, 0.09f, 0.9992f);
+    if (bank < tml::kNumBanks && hdr->prompt_banks[bank].samples > 0) {
+        PlayAudioSlice(hdr->prompt_banks[bank]);
+    }
+}
+
 [[noreturn]] void RunSpokenBootMenu(const tml::PackHeader* hdr) {
     I2CHandle i2c;
     InitTouchI2c(i2c);
     ConfigureMpr121Fresh(i2c);
+
+    // Initialize Touch 2 Left 3-position toggle (Switch A: D9 = Up, D8 = Down)
+    Switch3 sw_a;
+    sw_a.Init(seed::D9, seed::D8);
     System::Delay(50);
 
     g_hw.SetAudioBlockSize(48);
     g_hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     g_hw.StartAudio(BootMenuAudioCallback);
 
-    uint8_t selected = LoadActiveSlot(hdr);
+    uint8_t  selected        = LoadActiveSlot(hdr);
+    uint8_t  current_bank    = ReadSwitchABank(sw_a);
+    uint8_t  pending_bank    = current_bank;
+    uint32_t bank_changed_ms = 0;
 
     // Entry greeting: play spoken "Select instrument" prompt (if packed) + warm triad chime
     TriggerTone(0, 440.0f, 0.14f, 0.9993f);
@@ -549,18 +578,33 @@ void BootSlot(const tml::PackHeader* hdr, uint8_t slot) {
         uint16_t rise = static_cast<uint16_t>(mask & ~prev_mask);
         prev_mask     = mask;
 
-        // Blink LED at steady heartbeat in menu, solid while speaking
-        g_hw.SetLed(g_voice.active || ((now % 600u) < 120u));
+        // Blink LED 1, 2, or 3 times per cycle to indicate Bank 1, 2, or 3 visually
+        uint32_t cycle     = now % 900u;
+        uint32_t pulse_idx = cycle / 150u;
+        bool     bank_blink = (pulse_idx <= current_bank) && ((cycle % 150u) < 70u);
+        g_hw.SetLed(g_voice.active || bank_blink);
 
-        // 1. Check slot pads P00..P09
-        for (uint8_t pad = 0; pad < tml::kNumSlots; ++pad) {
+        // 0. Check Switch A bank position with 25 ms debounce
+        uint8_t phys_bank = ReadSwitchABank(sw_a);
+        if (phys_bank != pending_bank) {
+            pending_bank    = phys_bank;
+            bank_changed_ms = now;
+        } else if (phys_bank != current_bank && (now - bank_changed_ms) >= 25u) {
+            current_bank  = phys_bank;
+            held_slot_pad = -1;
+            AnnounceBank(hdr, current_bank);
+        }
+
+        // 1. Check slot pads P00..P09 within current_bank
+        for (uint8_t pad = 0; pad < tml::kPadsPerBank; ++pad) {
             if (rise & (1u << pad)) {
-                if (IsSlotValid(hdr, pad)) {
-                    selected        = pad;
+                uint8_t global_slot = static_cast<uint8_t>(current_bank * tml::kPadsPerBank + pad);
+                if (IsSlotValid(hdr, global_slot)) {
+                    selected        = global_slot;
                     held_slot_pad   = static_cast<int8_t>(pad);
                     held_slot_since = now;
                     TriggerTone(0, kPadScaleHz[pad], 0.10f, 0.9990f);
-                    PlayAudioSlice(hdr->slots[pad].spoken_name);
+                    PlayAudioSlice(hdr->slots[global_slot].spoken_name);
                 } else {
                     // Empty slot: soft low double-thud
                     held_slot_pad = -1;

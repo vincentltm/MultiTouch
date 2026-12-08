@@ -2,7 +2,10 @@
   "schema_version": 1,
   "prompts": {
     "menu": "Select instrument",
-    "dfu": "Update mode"
+    "dfu": "Update mode",
+    "bank1": "Bank 1",
+    "bank2": "Bank 2",
+    "bank3": "Bank 3"
   },
   "default_ten": [
     "touchbass",

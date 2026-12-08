@@ -174,6 +174,59 @@ h2 {
 }
 .subhint { color: var(--muted); font-size: 13px; margin: 0; }
 
+/* Switch A 3-Bank Bar above Touch 2 Surface */
+.switch-a-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--panel-deep);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.switch-a-label {
+  font: 600 11.5px/1.2 var(--font-mono);
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.switch-a-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bank-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text);
+  font: 600 12px/1.2 var(--font-body);
+  cursor: pointer;
+  transition: all .18s ease;
+}
+.bank-tab:hover { border-color: var(--cream); }
+.bank-tab.active {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--dark-text);
+}
+.bank-tab .icon-btn {
+  padding: 1px 4px;
+  font-size: 10px;
+}
+.bank-tab.active .icon-btn {
+  background: rgba(0,0,0,.14);
+  border-color: rgba(0,0,0,.25);
+  color: var(--dark-text);
+}
+
 /* Touch 2 Interactive Pad Surface */
 .touch2-board {
   background: #0b0b0b;

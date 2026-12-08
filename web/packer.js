@@ -1,5 +1,5 @@
-/* Synthux Touch 2 Multi-Loader — Browser Binary Packer + WebDFU Flasher
-   Matches common/pack_format.h and tools/pack_cli.py byte-for-byte. */
+/* MultiTouch — Browser 3-Bank (30-Slot) Binary Packer + WebDFU Flasher
+   Matches common/pack_format.h (v2) and tools/pack_cli.py byte-for-byte. */
 (() => {
   'use strict';
 
@@ -9,13 +9,18 @@
   const PACK_MAX_END_OFFSET = 0x7D0000;
   const PACK_BUDGET_BYTES   = PACK_MAX_END_OFFSET - PACK_BASE_OFFSET; // 7,405,568 B
   const SRAM_MAX_BYTES      = 480 * 1024;
+  const RAM_D2_MAX_BYTES    = 256 * 1024;
   const QSPI_STAGE_MAX      = 512 * 1024;
 
   const PACK_MAGIC          = 0x324C4D54; // "TML2"
-  const PACK_VERSION        = 1;
-  const NUM_SLOTS           = 10;
-  const HEADER_SIZE         = 868;
+  const PACK_VERSION        = 2;
+  const NUM_BANKS           = 3;          // Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3
+  const PADS_PER_BANK       = 10;         // P00..P09
+  const NUM_SLOTS           = NUM_BANKS * PADS_PER_BANK; // 30 slots
+  const HEADER_PREFIX_SIZE  = 64;
   const SLOT_SIZE           = 80;
+  const HEADER_SIZE         = HEADER_PREFIX_SIZE + NUM_SLOTS * SLOT_SIZE + 4; // 2,468 B
+
   const SLOT_FLAG_OCCUPIED  = 1 << 0;
   const SLOT_FLAG_QSPI_XIP  = 1 << 1;
 
@@ -40,7 +45,7 @@
 
   // Classify Cortex-M7 vector table: returns 'sram' | 'qspi' | 'internal' | 'unknown'
   function classifyFirmware(buf) {
-    if (!buf || buf.byteLength < 8) return { kind: 'unknown', sp: 0, reset: 0 };
+    if (!buf || buf.byteLength < 8) return { kind: 'unknown', region: 'UNKNOWN', sp: 0, reset: 0 };
     const v = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength);
     const sp = v.getUint32(0, true);
     const reset = v.getUint32(4, true);
@@ -49,11 +54,12 @@
                     within(sp, 0x24000000, 0x24080000) ||
                     within(sp, 0x30000000, 0x30048000) ||
                     within(sp, 0x38000000, 0x38010000);
-    if (!stackOk || !(reset & 1)) return { kind: 'unknown', sp, reset };
-    if ((reset >= 0x24000000 && reset < 0x24080000) || (reset >= 0x30008000 && reset < 0x30048000)) return { kind: 'sram', sp, reset };
-    if (reset >= 0x90040000 && reset < 0x90800000) return { kind: 'qspi', sp, reset };
-    if (reset >= 0x08000000 && reset < 0x08020000) return { kind: 'internal', sp, reset };
-    return { kind: 'unknown', sp, reset };
+    if (!stackOk || !(reset & 1)) return { kind: 'unknown', region: 'UNKNOWN', sp, reset };
+    if (reset >= 0x24000000 && reset < 0x24080000) return { kind: 'sram', region: 'SRAM', sp, reset };
+    if (reset >= 0x30008000 && reset < 0x30048000) return { kind: 'sram', region: 'RAM_D2', sp, reset };
+    if (reset >= 0x90040000 && reset < 0x90800000) return { kind: 'qspi', region: 'QSPI', sp, reset };
+    if (reset >= 0x08000000 && reset < 0x08020000) return { kind: 'internal', region: 'FLASH', sp, reset };
+    return { kind: 'unknown', region: 'UNKNOWN', sp, reset };
   }
 
   function writeFixedAscii(targetU8, offset, maxLen, str) {
@@ -63,8 +69,14 @@
     targetU8.set(enc.subarray(0, n), offset);
   }
 
-  // Builds the complete contiguous QSPI pack Uint8Array starting at 0x900C0000
-  function buildPackBinary({ slots, defaultSlot = 0, promptMenuPcm = null, promptDfuPcm = null }) {
+  // Builds the complete contiguous 3-bank QSPI pack Uint8Array starting at 0x900C0000
+  function buildPackBinary({
+    slots,
+    defaultSlot = 0,
+    promptMenuPcm = null,
+    promptDfuPcm = null,
+    promptBanksPcm = [],
+  }) {
     const chunks = [];
     let payloadLen = 0;
 
@@ -88,6 +100,14 @@
     const pdOff = appendBlob(pdU8);
     const pdSamples = pdU8 ? Math.floor(pdU8.byteLength / 2) : 0;
 
+    const bankOffsets = [];
+    const bankSamples = [];
+    for (let b = 0; b < NUM_BANKS; b++) {
+      const bU8 = promptBanksPcm[b] ? new Uint8Array(promptBanksPcm[b]) : null;
+      bankOffsets.push(appendBlob(bU8));
+      bankSamples.push(bU8 ? Math.floor(bU8.byteLength / 2) : 0);
+    }
+
     const headerBuf = new ArrayBuffer(HEADER_SIZE);
     const headerU8  = new Uint8Array(headerBuf);
     const headerDV  = new DataView(headerBuf);
@@ -96,22 +116,29 @@
 
     for (let i = 0; i < NUM_SLOTS; i++) {
       const s = slots[i];
-      const base = 64 + i * SLOT_SIZE;
+      const base = HEADER_PREFIX_SIZE + i * SLOT_SIZE;
       if (!s || !s.fwBytes) continue;
+
+      const bankNum = Math.floor(i / PADS_PER_BANK) + 1;
+      const padNum  = i % PADS_PER_BANK;
+      const slotLbl = `Bank ${bankNum} P0${padNum}`;
 
       const fwU8 = new Uint8Array(s.fwBytes);
       const info = classifyFirmware(fwU8);
       if (info.kind === 'internal') {
-        throw new Error(`Slot P0${i} (${s.name}) is linked for internal flash (BOOT_NONE). Compile with APP_TYPE=BOOT_SRAM.`);
+        throw new Error(`${slotLbl} (${s.name}) is linked for internal flash (BOOT_NONE). Compile with APP_TYPE=BOOT_SRAM.`);
       }
       if (info.kind !== 'sram' && info.kind !== 'qspi') {
-        throw new Error(`Slot P0${i} (${s.name}) is not a valid Daisy BOOT_SRAM or BOOT_QSPI binary.`);
+        throw new Error(`${slotLbl} (${s.name}) is not a valid Daisy BOOT_SRAM or BOOT_QSPI binary.`);
       }
-      if (info.kind === 'sram' && fwU8.byteLength > SRAM_MAX_BYTES) {
-        throw new Error(`Slot P0${i} (${s.name}) exceeds 480 KB BOOT_SRAM limit.`);
+      if (info.region === 'SRAM' && fwU8.byteLength > SRAM_MAX_BYTES) {
+        throw new Error(`${slotLbl} (${s.name}) exceeds 480 KB BOOT_SRAM limit.`);
+      }
+      if (info.region === 'RAM_D2' && fwU8.byteLength > RAM_D2_MAX_BYTES) {
+        throw new Error(`${slotLbl} (${s.name}) exceeds 256 KB RAM_D2 limit.`);
       }
       if (info.kind === 'qspi' && fwU8.byteLength > QSPI_STAGE_MAX) {
-        throw new Error(`Slot P0${i} (${s.name}) exceeds 512 KB BOOT_QSPI staging window.`);
+        throw new Error(`${slotLbl} (${s.name}) exceeds 512 KB BOOT_QSPI staging window.`);
       }
 
       const flags = SLOT_FLAG_OCCUPIED | (info.kind === 'qspi' ? SLOT_FLAG_QSPI_XIP : 0);
@@ -157,14 +184,19 @@
 
     headerDV.setUint32(0,  PACK_MAGIC, true);
     headerDV.setUint16(4,  PACK_VERSION, true);
-    headerDV.setUint8(6,   NUM_SLOTS);
-    headerDV.setUint8(7,   defaultSlot & 0xFF);
-    headerDV.setUint32(8,  packId, true);
-    headerDV.setUint32(12, totalBytes, true);
-    headerDV.setUint32(16, pmOff, true);
-    headerDV.setUint32(20, pmSamples, true);
-    headerDV.setUint32(24, pdOff, true);
-    headerDV.setUint32(28, pdSamples, true);
+    headerDV.setUint8(6,   NUM_BANKS);
+    headerDV.setUint8(7,   PADS_PER_BANK);
+    headerDV.setUint8(8,   defaultSlot & 0xFF);
+    headerDV.setUint32(12, packId, true);
+    headerDV.setUint32(16, totalBytes, true);
+    headerDV.setUint32(20, pmOff, true);
+    headerDV.setUint32(24, pmSamples, true);
+    headerDV.setUint32(28, pdOff, true);
+    headerDV.setUint32(32, pdSamples, true);
+    for (let b = 0; b < NUM_BANKS; b++) {
+      headerDV.setUint32(36 + b * 8,     bankOffsets[b], true);
+      headerDV.setUint32(36 + b * 8 + 4, bankSamples[b], true);
+    }
 
     const hdrCrc = crc32(headerU8.subarray(0, HEADER_SIZE - 4));
     headerDV.setUint32(HEADER_SIZE - 4, hdrCrc, true);
@@ -204,7 +236,6 @@
     }
   }
 
-  // Play a 24 kHz 16-bit mono PCM ArrayBuffer directly in browser via Web Audio API
   let activeAudioCtx = null;
   async function playPcm24k(pcmBuffer) {
     if (!pcmBuffer || !pcmBuffer.byteLength) return;
@@ -221,7 +252,6 @@
     src.start();
   }
 
-  // WebDFU flashing (compatible with both ST ROM DFU for 0x08000000 and Multi-Bootloader for 0x900C0000)
   async function flashDfuTarget({ bytes, targetAddress, expectQspi, onStep, onProgress }) {
     if (!navigator.usb) throw new Error('WebUSB is not available in this browser (use Chrome, Edge, or Brave).');
     const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
@@ -246,14 +276,14 @@
       if (!qspiItf) {
         throw new Error(
           'Daisy is currently in ST ROM DFU mode (internal flash). ' +
-          'Install the Multi-Bootloader in Step 1 first — or if installed, hold P10 + P11 on Reset, then hold P10 for 2s to enter QSPI Update Mode.'
+          'Install the MultiTouch Bootloader in Step 1 first — or if installed, hold P10 + P11 on Reset, then hold P10 for 2s to enter QSPI Update Mode.'
         );
       }
       chosen = qspiItf;
     } else {
       if (!intItf || qspiItf) {
         throw new Error(
-          'To install the Multi-Bootloader to internal flash (0x08000000), put Daisy Seed in ST ROM DFU mode: ' +
+          'To install the MultiTouch Bootloader to internal flash (0x08000000), put Daisy Seed in ST ROM DFU mode: ' +
           'hold BOOT on Daisy Seed, tap RESET, then release BOOT.'
         );
       }
@@ -289,7 +319,10 @@
     PACK_BUDGET_BYTES,
     ADDR_INTERNAL,
     ADDR_PACK_QSPI,
+    NUM_BANKS,
+    PADS_PER_BANK,
     NUM_SLOTS,
+    HEADER_SIZE,
     classifyFirmware,
     buildPackBinary,
     decodeAudioTo24kPcm,

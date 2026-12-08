@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T00:23:47Z",
+  "generated_at": "2026-12-08T00:44:29Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
     "address": "0x08000000",
-    "size": 41476
+    "size": 41732
   },
   "default_ten": [
     "touchbass",
@@ -31,6 +31,24 @@
       "pcm": "catalog/voices/_prompt_dfu.pcm",
       "wav": "catalog/voices/_prompt_dfu.wav",
       "bytes": 38188
+    },
+    "bank1": {
+      "text": "Bank 1",
+      "pcm": "catalog/voices/_prompt_bank1.pcm",
+      "wav": "catalog/voices/_prompt_bank1.wav",
+      "bytes": 31992
+    },
+    "bank2": {
+      "text": "Bank 2",
+      "pcm": "catalog/voices/_prompt_bank2.pcm",
+      "wav": "catalog/voices/_prompt_bank2.wav",
+      "bytes": 30320
+    },
+    "bank3": {
+      "text": "Bank 3",
+      "pcm": "catalog/voices/_prompt_bank3.pcm",
+      "wav": "catalog/voices/_prompt_bank3.wav",
+      "bytes": 31992
     }
   },
   "instruments": [

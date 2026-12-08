@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-CLI QSPI Pack Builder & Verifier for Synthux Touch 2 Multi-Loader.
-Matches `common/pack_format.h` and the browser JS packer byte-for-byte.
+CLI QSPI 3-Bank (30-Slot) Pack Builder & Verifier for MultiTouch (Synthux Touch 2).
+Matches `common/pack_format.h` (v2) and `web/packer.js` byte-for-byte.
 
 Flashes to QSPI offset 0x0C0000 (memory-mapped address 0x900C0000):
-  dfu-util -a 0 -s 0x900C0000:leave -D touch2_pack.bin -d ,0483:df11
+  dfu-util -a 0 -s 0x900C0000:leave -D multitouch_pack.bin -d ,0483:df11
 """
 import argparse
 import json
@@ -15,21 +15,21 @@ from pathlib import Path
 PACK_BASE_OFFSET = 0x0C0000
 PACK_MAX_END_OFFSET = 0x7D0000
 SRAM_MAX_BYTES = 480 * 1024
+RAM_D2_MAX_BYTES = 256 * 1024
 QSPI_STAGE_MAX_BYTES = 512 * 1024
 
 PACK_MAGIC = 0x324C4D54  # "TML2"
-PACK_VERSION = 1
-NUM_SLOTS = 10
+PACK_VERSION = 2
+NUM_BANKS = 3            # Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3
+PADS_PER_BANK = 10       # P00..P09
+NUM_SLOTS = NUM_BANKS * PADS_PER_BANK  # 30 slots
 
 SLOT_FLAG_OCCUPIED = 1 << 0
 SLOT_FLAG_QSPI_XIP = 1 << 1
 
-HEADER_SIZE = 868
+HEADER_PREFIX_SIZE = 64
 SLOT_SIZE = 80
-
-
-def align4(n: int) -> int:
-    return (n + 3) & ~3
+HEADER_SIZE = HEADER_PREFIX_SIZE + NUM_SLOTS * SLOT_SIZE + 4  # 2,468 bytes
 
 
 def detect_fw_kind(data: bytes) -> str:
@@ -43,7 +43,7 @@ def detect_fw_kind(data: bytes) -> str:
             raise ValueError(f"BOOT_SRAM image exceeds 480 KB ({len(data)} bytes)")
         return "sram"
     if 0x30008000 <= reset < 0x30048000:
-        if len(data) > 256 * 1024:
+        if len(data) > RAM_D2_MAX_BYTES:
             raise ValueError(f"RAM_D2 image exceeds 256 KB ({len(data)} bytes)")
         return "sram"
     if 0x90040000 <= reset < 0x90800000:
@@ -63,8 +63,13 @@ def build_pack_image(
     default_slot: int = 0,
     prompt_menu_pcm: bytes = b"",
     prompt_dfu_pcm: bytes = b"",
+    prompt_banks_pcm: list[bytes] | None = None,
 ) -> bytes:
     assert len(slots) == NUM_SLOTS
+    bank_clips = list(prompt_banks_pcm or [])
+    while len(bank_clips) < NUM_BANKS:
+        bank_clips.append(b"")
+
     payload = bytearray()
 
     def append_blob(blob: bytes) -> int:
@@ -81,6 +86,13 @@ def build_pack_image(
 
     pd_off = append_blob(prompt_dfu_pcm)
     pd_samples = len(prompt_dfu_pcm) // 2
+
+    bank_slices = []
+    for b_idx in range(NUM_BANKS):
+        bpcm = bank_clips[b_idx]
+        boff = append_blob(bpcm)
+        bsamp = len(bpcm) // 2
+        bank_slices.extend([boff, bsamp])
 
     slot_bytes = bytearray()
     crc_seed = bytearray()
@@ -129,21 +141,26 @@ def build_pack_image(
 
     pack_id = zlib.crc32(bytes(crc_seed) + struct.pack("<I", total_bytes)) & 0xFFFFFFFF
 
-    header_wo_crc = struct.pack(
-        "<IHBBIIIIII32s",
+    prefix = struct.pack(
+        "<IHBBB3sIIIIII6I4s",
         PACK_MAGIC,
         PACK_VERSION,
-        NUM_SLOTS,
-        default_slot,
+        NUM_BANKS,
+        PADS_PER_BANK,
+        default_slot & 0xFF,
+        b"\x00" * 3,
         pack_id,
         total_bytes,
         pm_off,
         pm_samples,
         pd_off,
         pd_samples,
-        b"\x00" * 32,
-    ) + bytes(slot_bytes)
+        *bank_slices,
+        b"\x00" * 4,
+    )
+    assert len(prefix) == HEADER_PREFIX_SIZE
 
+    header_wo_crc = prefix + bytes(slot_bytes)
     assert len(header_wo_crc) == HEADER_SIZE - 4
     header_crc = zlib.crc32(header_wo_crc) & 0xFFFFFFFF
     full_image = header_wo_crc + struct.pack("<I", header_crc) + bytes(payload)
@@ -153,24 +170,22 @@ def build_pack_image(
 
 def verify_pack_image(image: bytes) -> dict:
     if len(image) < HEADER_SIZE:
-        raise ValueError("Image smaller than PackHeader (868 bytes)")
+        raise ValueError(f"Image smaller than PackHeader ({HEADER_SIZE} bytes)")
     hdr_wo_crc = image[: HEADER_SIZE - 4]
     (expected_crc,) = struct.unpack("<I", image[HEADER_SIZE - 4 : HEADER_SIZE])
     actual_crc = zlib.crc32(hdr_wo_crc) & 0xFFFFFFFF
     if actual_crc != expected_crc:
         raise ValueError(f"Header CRC32 mismatch: 0x{actual_crc:08X} != 0x{expected_crc:08X}")
 
-    magic, ver, count, def_slot, pack_id, total_bytes, pm_off, pm_samp, pd_off, pd_samp = struct.unpack(
-        "<IHBBIIIIII", image[:32]
-    )
-    if magic != PACK_MAGIC or ver != PACK_VERSION or count != NUM_SLOTS:
-        raise ValueError("Invalid TML2 pack header fields")
+    magic, ver, banks, pads, def_slot, _, pack_id, total_bytes = struct.unpack("<IHBBB3sII", image[:20])
+    if magic != PACK_MAGIC or ver != PACK_VERSION or banks != NUM_BANKS or pads != PADS_PER_BANK:
+        raise ValueError("Invalid MultiTouch v2 pack header fields")
     if total_bytes != len(image):
         raise ValueError(f"Total bytes mismatch: header={total_bytes}, actual={len(image)}")
 
     parsed_slots = []
     for i in range(NUM_SLOTS):
-        base = 64 + i * SLOT_SIZE
+        base = HEADER_PREFIX_SIZE + i * SLOT_SIZE
         flags, fw_off, fw_sz, fw_crc, aud_off, aud_samp, slug_b, name_b = struct.unpack(
             "<IIIIII24s32s", image[base : base + SLOT_SIZE]
         )
@@ -182,6 +197,8 @@ def verify_pack_image(image: bytes) -> dict:
                 raise ValueError(f"Slot {i} firmware CRC mismatch")
             parsed_slots.append({
                 "slot": i,
+                "bank": (i // PADS_PER_BANK) + 1,
+                "pad": f"P0{i % PADS_PER_BANK}",
                 "id": slug_b.split(b"\x00", 1)[0].decode(),
                 "name": name_b.split(b"\x00", 1)[0].decode(),
                 "mode": "BOOT_QSPI" if (flags & SLOT_FLAG_QSPI_XIP) else "BOOT_SRAM",
@@ -190,8 +207,10 @@ def verify_pack_image(image: bytes) -> dict:
             })
     return {
         "pack_id": f"0x{pack_id:08X}",
+        "banks": banks,
         "total_kb": round(total_bytes / 1024, 1),
         "default_slot": def_slot,
+        "occupied_count": len(parsed_slots),
         "occupied_slots": parsed_slots,
     }
 
@@ -200,9 +219,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verify", help="Verify an existing pack .bin image")
     ap.add_argument("--catalog", default="web/catalog/catalog.json")
-    ap.add_argument("--slots", default="", help="Comma-separated up to 10 instrument IDs (empty = empty slot)")
+    ap.add_argument("--slots", default="", help="Comma-separated up to 30 instrument IDs (default: all ready instruments)")
     ap.add_argument("--default-slot", type=int, default=0)
-    ap.add_argument("-o", "--out", default="build/touch2_pack.bin")
+    ap.add_argument("-o", "--out", default="build/multitouch_pack.bin")
     args = ap.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -215,9 +234,11 @@ def main():
     web_dir = (root / args.catalog).parent.parent
     by_id = {e["id"]: e for e in cat["instruments"]}
 
-    chosen = [s.strip() for s in args.slots.split(",")] if args.slots else [
-        e["id"] for e in cat["instruments"] if e.get("firmware_ready")
-    ][:NUM_SLOTS]
+    if args.slots:
+        chosen = [s.strip() for s in args.slots.split(",")][:NUM_SLOTS]
+    else:
+        # Pack all ready instruments in catalog order (Official first, then Community -> all 19!)
+        chosen = [e["id"] for e in cat["instruments"] if e.get("firmware_ready")][:NUM_SLOTS]
     while len(chosen) < NUM_SLOTS:
         chosen.append("")
 
@@ -239,17 +260,26 @@ def main():
             "voice_pcm": pcm_bytes,
         })
 
-    pm = cat.get("prompts", {}).get("menu", {})
-    pd = cat.get("prompts", {}).get("dfu", {})
-    pm_bytes = (web_dir / pm["pcm"]).read_bytes() if pm.get("pcm") else b""
-    pd_bytes = (web_dir / pd["pcm"]).read_bytes() if pd.get("pcm") else b""
+    prompts = cat.get("prompts", {})
+    pm_bytes = (web_dir / prompts["menu"]["pcm"]).read_bytes() if prompts.get("menu", {}).get("pcm") else b""
+    pd_bytes = (web_dir / prompts["dfu"]["pcm"]).read_bytes() if prompts.get("dfu", {}).get("pcm") else b""
+    bank_bytes = []
+    for b in range(1, NUM_BANKS + 1):
+        key = f"bank{b}"
+        bank_bytes.append((web_dir / prompts[key]["pcm"]).read_bytes() if prompts.get(key, {}).get("pcm") else b"")
 
-    img = build_pack_image(slots_input, default_slot=args.default_slot, prompt_menu_pcm=pm_bytes, prompt_dfu_pcm=pd_bytes)
+    img = build_pack_image(
+        slots_input,
+        default_slot=args.default_slot,
+        prompt_menu_pcm=pm_bytes,
+        prompt_dfu_pcm=pd_bytes,
+        prompt_banks_pcm=bank_bytes,
+    )
     out_p = root / args.out
     out_p.parent.mkdir(parents=True, exist_ok=True)
     out_p.write_bytes(img)
     summary = verify_pack_image(img)
-    print(f"Packed {out_p} ({len(img) / 1024:.1f} KB @ 0x900C0000):")
+    print(f"Packed {out_p} ({len(img) / 1024:.1f} KB @ 0x900C0000, {summary['occupied_count']}/30 slots occupied):")
     print(json.dumps(summary, indent=2))
 
 

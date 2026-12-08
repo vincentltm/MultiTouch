@@ -6,7 +6,7 @@
 namespace tml {
 
 // ============================================================================
-// Synthux Touch 2 Multi-Loader — QSPI Flash Memory Map (8 MB IS25LP064A)
+// MultiTouch — QSPI Flash Memory Map (8 MB IS25LP064A on Synthux Touch 2)
 // ============================================================================
 //
 // Physical Offset   Memory-Mapped   Size      Purpose
@@ -14,7 +14,7 @@ namespace tml {
 // 0x000000..03EFFF  0x90000000      252 KB    Untouched (user PersistentStorage at 0)
 // 0x03F000..03FFFF  0x9003F000        4 KB    Active-Slot Wear-Leveled Journal (1024 entries)
 // 0x040000..0BFFFF  0x90040000      512 KB    Active BOOT_QSPI XIP Staging Window
-// 0x0C0000..7CFFFF  0x900C0000     7232 KB    Contiguous Pack Image (Header + Audio + 10 Slots)
+// 0x0C0000..7CFFFF  0x900C0000     7232 KB    Contiguous Pack Image (Header + Voices + 3 Banks x 10 Slots)
 // 0x7D0000..7FFFFF  0x907D0000      192 KB    Untouched (TouchPlaited 0x7E0000, TouchSpore 0x7F0000, H7 guard)
 
 static constexpr uint32_t kQspiMappedBase      = 0x90000000u;
@@ -34,15 +34,18 @@ static constexpr uint32_t kPackMaxEndOffset    = 0x7D0000u;    // Leaves top 192
 static constexpr uint32_t kPackMaxBytes        = kPackMaxEndOffset - kPackBaseOffset;
 
 static constexpr uint32_t kPackMagic           = 0x324C4D54u;  // Little-endian "TML2"
-static constexpr uint16_t kPackVersion         = 1u;
-static constexpr uint8_t  kNumSlots            = 10u;          // Pads P00..P09 (P10, P11 = menu/control)
+static constexpr uint16_t kPackVersion         = 2u;           // v2: 3 Banks (Switch A) x 10 Pads = 30 Slots
+
+static constexpr uint8_t  kNumBanks            = 3u;           // Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3
+static constexpr uint8_t  kPadsPerBank         = 10u;          // Pads P00..P09 (P10, P11 = menu/control)
+static constexpr uint8_t  kNumSlots            = kNumBanks * kPadsPerBank; // 30 total slots
 
 // Audio format stored in pack: 24,000 Hz mono 16-bit signed PCM (upsampled 2x to 48 kHz in bootloader)
 static constexpr uint32_t kAudioSampleRate     = 24000u;
 
 // SlotEntry::flags bitmask
 static constexpr uint32_t kSlotFlagOccupied    = (1u << 0);
-static constexpr uint32_t kSlotFlagQspiXip     = (1u << 1);    // 0 = BOOT_SRAM (0x24000000), 1 = BOOT_QSPI (0x90040000)
+static constexpr uint32_t kSlotFlagQspiXip     = (1u << 1);    // 0 = BOOT_SRAM/RAM_D2, 1 = BOOT_QSPI (0x90040000)
 
 struct __attribute__((packed)) AudioSlice {
     uint32_t offset;   // QSPI physical offset from 0x000000 (0 if none)
@@ -62,28 +65,30 @@ struct __attribute__((packed)) SlotEntry {
 static_assert(sizeof(SlotEntry) == 80, "SlotEntry must be 80 bytes");
 
 struct __attribute__((packed)) PackHeader {
-    uint32_t   magic;          // kPackMagic ("TML2" = 0x324C4D54)
-    uint16_t   version;        // kPackVersion (1)
-    uint8_t    slot_count;     // Always 10 (P00..P09)
-    uint8_t    default_slot;   // Initial active slot (0..9)
-    uint32_t   pack_id;        // Unique CRC32/hash of pack build (binds journal entries)
-    uint32_t   total_bytes;    // Total contiguous pack size starting at kPackBaseOffset
-    AudioSlice prompt_menu;    // Optional spoken "Select instrument" clip
-    AudioSlice prompt_dfu;     // Optional spoken "Update mode" clip
-    uint8_t    reserved[32];   // Reserved for future expansion (zeroed)
-    SlotEntry  slots[kNumSlots];
-    uint32_t   header_crc32;   // CRC-32 of bytes [0 .. sizeof(PackHeader) - 5]
+    uint32_t   magic;                      // kPackMagic ("TML2" = 0x324C4D54)
+    uint16_t   version;                    // kPackVersion (2)
+    uint8_t    bank_count;                 // Always 3 (Switch A: Up / Center / Down)
+    uint8_t    pads_per_bank;              // Always 10 (P00..P09)
+    uint8_t    default_slot;               // Initial active global slot index (0..29 = bank*10 + pad)
+    uint8_t    reserved0[3];               // Alignment padding
+    uint32_t   pack_id;                    // Unique CRC32/hash of pack build (binds journal entries)
+    uint32_t   total_bytes;                // Total contiguous pack size starting at kPackBaseOffset
+    AudioSlice prompt_menu;                // Spoken "Select instrument" clip
+    AudioSlice prompt_dfu;                 // Spoken "Update mode" clip
+    AudioSlice prompt_banks[kNumBanks];    // Spoken "Bank 1", "Bank 2", "Bank 3" clips
+    uint8_t    reserved[4];                // Pads header prefix to exact 64 bytes
+    SlotEntry  slots[kNumSlots];           // 30 x 80 = 2400 bytes (slot = bank * 10 + pad)
+    uint32_t   header_crc32;               // CRC-32 of bytes [0 .. sizeof(PackHeader) - 5]
 };
-static_assert(sizeof(PackHeader) == 868, "PackHeader must be 868 bytes");
+static_assert(offsetof(PackHeader, slots) == 64, "PackHeader slots must begin at offset 64");
+static_assert(sizeof(PackHeader) == 2468, "PackHeader must be 2468 bytes");
 
 // ============================================================================
 // Wear-Leveled Active-Slot Journal Entry (at 0x03F000, 1024 x 4-byte words)
 // ============================================================================
-// Erased NOR flash word = 0xFFFFFFFF.
-// Valid entry format: [31:16] = (pack_id & 0xFFFF), [15:8] = 0xA5 ^ slot, [7:0] = slot
 inline constexpr uint32_t MakeJournalWord(uint32_t pack_id, uint8_t slot) {
     uint16_t tag = static_cast<uint16_t>(pack_id & 0xFFFFu);
-    if (tag == 0xFFFFu) tag = 0xFFFEu; // Ensure word is never 0xFFFFFFFF
+    if (tag == 0xFFFFu) tag = 0xFFFEu;
     uint8_t chk = static_cast<uint8_t>(0xA5u ^ slot);
     return (static_cast<uint32_t>(tag) << 16) | (static_cast<uint32_t>(chk) << 8) | slot;
 }
