@@ -32,7 +32,40 @@
 
 ---
 
-## 3. Repository Structure
+## 3. Preparing & Adapting Firmwares for MultiTouch
+
+MultiTouch keeps upstream firmware source code untouched — compatibility is purely a build/linker target difference.
+
+### Why Standard `.bin` Releases Don't Run Inside MultiTouch
+
+- Standard solo firmware `.bin` releases are linked with `APP_TYPE=BOOT_NONE` at `0x08000000` (internal flash). Inside MultiTouch, internal flash holds the bootloader, so slots must be built for RAM or QSPI XIP.
+- Use untouched upstream `.bin` files for **Solo flash**, and compile for **MultiTouch** using one of the targets below (all accepted by `tools/pack_cli.py` and **Load custom `.bin`** in the web UI).
+
+### Compatible Build Targets (No Source Edits Needed)
+
+| Target | Entry Address | Size Limit | When to Use | How to Build |
+| :--- | :--- | :--- | :--- | :--- |
+| **AXI SRAM (`BOOT_SRAM`)** | `0x2400xxxx` | `480 KB`–`512 KB` | Default for most Touch II firmwares | `make APP_TYPE=BOOT_SRAM` *(or `LDSCRIPT=alt_sram.lds` if included, e.g. `TouchBloop` / `TouchFX`)* |
+| **RAM_D2 (`tml_boot_ramd2.lds`)** | `0x30008xxx` | `256 KB` code | Stock `BOOT_SRAM` overflows `128 KB` DTCMRAM (`.bss` stays in full `512 KB` AXI SRAM) | `make APP_TYPE=BOOT_SRAM LDSCRIPT=/path/to/tools/tml_boot_ramd2.lds` |
+| **QSPI XIP (`BOOT_QSPI`)** | `0x9004xxxx` | `512 KB` | Large firmwares, heavy assets, or projects exceeding SRAM | `make APP_TYPE=BOOT_QSPI` |
+
+### QSPI Safety Rules (for Firmware Authors)
+
+- **Standard `PersistentStorage` at offset `0`** (`0x000000`–`0x03DFFF`, `248 KB`) and top scratch space (`0x7D0000`–`0x7FFFFF`) are untouched — existing preset saving at offset `0` works without affecting the pack.
+- Avoid custom QSPI erases/writes in `0x03E000`–`0x7CFFFF`, which hold calibration, the active-slot journal, `BOOT_QSPI` staging, and the pack itself.
+
+### Adding or Adjusting an Entry in [`tools/instruments_manifest.json`](./tools/instruments_manifest.json)
+
+- **`build.kind`**:
+  - `make_sram`: builds with `APP_TYPE=BOOT_SRAM` and automatically retries with [`tools/tml_boot_ramd2.lds`](./tools/tml_boot_ramd2.lds) if DTCMRAM overflows.
+  - `make_qspi`: builds with `APP_TYPE=BOOT_QSPI` (checked against the `512 KB` window).
+  - `make_sram_itcm`: builds with `APP_TYPE=BOOT_SRAM` and a custom repo script (`build.ldscript`, e.g. [`tools/texture_machine_sram.lds`](./tools/texture_machine_sram.lds)).
+  - `prebuilt_qspi` / `external_platform`: uses an upstream prebuilt QSPI binary (`binary_url`) or marks card-only entries (`external_platform`) outside the pack.
+- **Optional build overrides**: `subdir` (Makefile directory), `make_vars` (e.g. `{"LDSCRIPT": "alt_sram.lds"}`), `use_local_libs: true` (clone & build the repo's own `lib/libDaisy` + `lib/DaisySP` submodules instead of shared libs), `submodules`, and `depends_on`.
+
+---
+
+## 4. Repository Structure
 
 * [`common/pack_format.h`](./common/pack_format.h) — Binary `PackHeader` (2,468 B), `SlotEntry`, IEEE CRC-32, and journal helpers.
 * [`bootloader/`](./bootloader/) — STM32H750 C++17 `libDaisy` bootloader (`main.cpp`, `usb_dfu_qspi.cpp`, `Makefile`).
@@ -45,7 +78,7 @@
 
 ---
 
-## 4. Commands (`make update`, `make pack`, `make serve`)
+## 5. Commands (`make update`, `make pack`, `make serve`)
 
 ```bash
 make update   # Rebuild bootloader, sync community-instruments, render missing voices, update changed repos + solo releases
