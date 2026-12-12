@@ -19,7 +19,7 @@ import wave
 from pathlib import Path
 
 SAMPLE_RATE = 24000
-DEFAULT_EDGE_VOICE = "en-US-JennyNeural"
+DEFAULT_EDGE_VOICE = "en-US-AvaMultilingualNeural"
 DEFAULT_EDGE_RATE = "-10%"
 
 

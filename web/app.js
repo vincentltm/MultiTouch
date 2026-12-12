@@ -268,7 +268,7 @@
       <p class="card-desc">${esc(inst.description)}</p>
       <ul class="tags">${(inst.tags || []).map(t => `<li>${esc(tagLabel(t))}</li>`).join('')}</ul>
       <div class="flash-row">
-        <button type="button" class="btn-outline btn-flash btn-solo">Flash</button>
+        <button type="button" class="btn-outline btn-flash btn-solo">Upload to device</button>
       </div>
     `;
     li.querySelector('.btn-solo').onclick = () => openSoloDialog(inst);
@@ -327,7 +327,7 @@
   async function openSoloDialog(inst) {
     state.soloInst = inst;
     const isRamD2 = inst.exec_region === 'RAM_D2';
-    q('#dlgTitle').textContent = `Flash ${inst.name}`;
+    q('#dlgTitle').textContent = `Upload to device · ${inst.name}`;
     q('#dlgMultiBody').hidden = true;
     q('#dlgSoloBody').hidden = false;
     q('#statusSolo').textContent = '';
