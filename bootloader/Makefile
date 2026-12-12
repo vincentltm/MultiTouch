@@ -1,5 +1,11 @@
 TARGET = multitouch_boot
-GCC_PATH ?= /Users/vmaurer/.pico-sdk/toolchain/14_2_Rel1/bin
+ifeq ($(origin GCC_PATH), undefined)
+  ifeq ($(shell command -v arm-none-eabi-gcc >/dev/null 2>&1 && echo yes),yes)
+    GCC_PATH =
+  else ifneq ($(wildcard $(HOME)/.pico-sdk/toolchain/14_2_Rel1/bin/arm-none-eabi-gcc),)
+    GCC_PATH = $(HOME)/.pico-sdk/toolchain/14_2_Rel1/bin
+  endif
+endif
 
 OPT = -Os -flto
 LDFLAGS += -flto -Wl,--no-warn-rwx-segments
