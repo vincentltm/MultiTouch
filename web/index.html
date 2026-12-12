@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +25,7 @@
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Click <strong>Upload to device</strong> on any card to flash one instrument with Daisy's built-in bootloader, or use the <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> at the bottom to carry multiple instruments and switch between them on your Touch 2.
+      Click <strong>Upload to device</strong> on any card, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments on the device.
     </p>
 
     <main>
@@ -52,28 +52,28 @@
         <div class="collection-head mt-head">
           <div>
             <h2>MultiTouch Bootloader</h2>
-            <p class="lead">Switch between Touch 2 instruments across Switch A's three banks directly on the device, without needing to flash a new one.</p>
+            <p class="lead">Switch instruments across the Left Switch banks directly on your Touch 2.</p>
           </div>
           <div class="mt-controls">
             <button type="button" class="btn-outline" id="btnCheckDevice">Connect</button>
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
-            <button type="button" class="btn-outline" id="btnFlashMulti">Install MultiTouch Bootloader</button>
+            <button type="button" class="btn-outline" id="btnFlashMulti">Install Bootloader</button>
             <button type="button" class="btn-solid" id="btnFlashFirmwares">Install Firmwares</button>
           </div>
         </div>
 
-        <div class="mt-manual" aria-label="How MultiTouch Bootloader works">
+        <div class="mt-manual" aria-label="Controls">
           <div class="mt-step">
-            <h3>1. Set up once</h3>
-            <p>Click <strong>Install MultiTouch Bootloader</strong> to install the bootloader, then click <strong>Install Firmwares</strong>. On normal power-ups your last-used instrument starts right away.</p>
+            <h3>Setup</h3>
+            <p>Click <strong>Install Bootloader</strong> (<strong>BOOT + RESET</strong>), then <strong>Install Firmwares</strong>.</p>
           </div>
           <div class="mt-step">
-            <h3>2. Switch instruments</h3>
-            <p>Hold the top corners (<strong>P10 + P11</strong>) during <strong>RESET</strong> or within 1 second after (while the LED pulses) to hear the menu. Flip <strong>Switch A</strong> to choose a bank (Up = Bank A · Official, Center = Bank B · Residency, Down = Bank C · Community), tap <strong>P00–P09</strong> to hear each name, and tap <strong>P11</strong> to load it.</p>
+            <h3>Controls</h3>
+            <p>Hold <strong>P10 + P11</strong> on <strong>RESET</strong> (within 1s) · <strong>Left Switch</strong> picks Bank A/B/C · Tap <strong>P00–P09</strong> to preview · <strong>P11</strong> boots.</p>
           </div>
           <div class="mt-step">
-            <h3>3. Check &amp; update</h3>
-            <p>Open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Connect</strong> to see installed versions or <strong>Install Firmwares</strong> to upload your updated banks right away.</p>
+            <h3>Updates</h3>
+            <p>In the voice menu with USB connected, click <strong>Connect</strong> or <strong>Install Firmwares</strong>.</p>
           </div>
         </div>
 
@@ -83,7 +83,7 @@
         </div>
 
         <div class="mt-banks">
-          <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
+          <div class="tabs" id="bankTabs" role="group" aria-label="Left Switch Banks"></div>
           <div class="mt-pad-actions">
             <span class="mt-meta" id="mtSummary">Loading…</span>
             <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
@@ -94,7 +94,7 @@
         <div class="mt-pads" id="mtPads"></div>
 
         <div class="mt-foot">
-          <span id="mtTargetMsg">Click any pad above to choose an instrument or clear it (no firmware).</span>
+          <span id="mtTargetMsg">Click any pad to assign or clear it.</span>
         </div>
       </section>
     </main>
@@ -184,9 +184,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=6"></script>
-  <script src="vendor/webdfu/dfuse.js?v=6"></script>
-  <script src="packer.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="vendor/webdfu/dfu.js?v=7"></script>
+  <script src="vendor/webdfu/dfuse.js?v=7"></script>
+  <script src="packer.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
