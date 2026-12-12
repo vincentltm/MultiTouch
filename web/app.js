@@ -142,6 +142,7 @@
     q('#dlgPackSize').textContent = sizeText;
     q('#btnDownloadPack').disabled = count === 0;
     q('#btnFlashMulti').disabled = count === 0;
+    q('#btnFlashFirmwares').disabled = count === 0;
 
     // Switch A bank tabs
     const bankWrap = q('#bankTabs');
@@ -411,17 +412,19 @@
       renderMultiTouch();
     };
     q('#btnCheckDevice').onclick = async () => {
+      const barWrap = q('#mtDeviceBar');
       const st = q('#mtDeviceStatus');
-      st.hidden = false;
-      st.className = 'mt-device-status status';
+      barWrap.hidden = false;
+      barWrap.className = 'mt-device-bar';
+      st.className = 'status';
       st.textContent = 'Connecting to Touch 2…';
       try {
         const info = await TMLPacker.readDeviceInfo({ onStep: (t) => { st.textContent = t; } });
         if (!info.isMultiTouch) {
           state.deviceBootVersion = null;
           state.deviceSlots.fill(null);
-          st.className = 'mt-device-status status warn';
-          st.textContent = 'Daisy Seed ROM Bootloader detected — click Install Bootloader to set up MultiTouch Bootloader.';
+          barWrap.className = 'mt-device-bar warn';
+          st.textContent = 'Daisy Seed ROM Bootloader detected — click Install MultiTouch Bootloader to set up.';
           return;
         }
         const latestBoot = state.catalog?.bootloader?.version || '2.1';
@@ -433,7 +436,7 @@
           : `MultiTouch Bootloader v${info.bootloaderVersion} (update available → v${latestBoot})`;
 
         if (!info.hasPack) {
-          st.className = 'mt-device-status status warn';
+          barWrap.className = 'mt-device-bar warn';
           st.textContent = `${bootMsg} · No instrument pack installed yet.`;
           return;
         }
@@ -469,13 +472,13 @@
         if (updates > 0) parts.push(`${updates} firmware update${updates > 1 ? 's' : ''} available`);
         else parts.push('all catalog firmwares up to date');
         if (customCount > 0) parts.push(`${customCount} custom .bin (re-select before flashing)`);
-        st.className = `mt-device-status status ${bootOk && updates === 0 ? 'ok' : 'warn'}`;
+        barWrap.className = `mt-device-bar ${bootOk && updates === 0 ? 'ok' : 'warn'}`;
         st.textContent = parts.join(' · ');
       } catch (err) {
         if (err?.name === 'NotFoundError') {
-          st.hidden = true;
+          barWrap.hidden = true;
         } else {
-          st.className = 'mt-device-status status err';
+          barWrap.className = 'mt-device-bar err';
           st.textContent = err.message || 'Could not read Touch 2.';
         }
       }
@@ -523,7 +526,38 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     };
 
+    async function flashPackUi(st, bar, container = null) {
+      if (container) {
+        container.hidden = false;
+        container.className = 'mt-device-bar';
+      }
+      st.className = 'status';
+      try {
+        const packed = buildPack();
+        bar.hidden = false; bar.value = 0;
+        await TMLPacker.flashDfuTarget({
+          bytes: packed.bytes,
+          targetAddress: TMLPacker.ADDR_PACK_QSPI,
+          expectQspi: true,
+          onStep: (t) => { st.textContent = t; },
+          onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
+        });
+        if (container) container.className = 'mt-device-bar ok';
+        st.className = 'status ok';
+        st.textContent = 'Firmwares installed. Touch 2 is rebooting.';
+      } catch (err) {
+        if (err?.name === 'NotFoundError') {
+          if (container) container.hidden = true;
+        } else {
+          if (container) container.className = 'mt-device-bar err';
+          st.className = 'status err';
+          st.textContent = err.message;
+        }
+      } finally { bar.hidden = true; }
+    }
+
     q('#btnFlashMulti').onclick = openMultiDialog;
+    q('#btnFlashFirmwares').onclick = () => flashPackUi(q('#mtDeviceStatus'), q('#progInlinePack'), q('#mtDeviceBar'));
     q('#dlgClose').onclick = () => q('#flashDialog').close();
 
     q('#btnFlashBoot').onclick = async () => {
@@ -540,31 +574,13 @@
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
         st.className = 'status ok';
-        st.textContent = 'Bootloader installed. Wait a moment for Update Mode, then continue to Step 2.';
+        st.textContent = 'MultiTouch Bootloader installed. Wait a moment for Update Mode, then click Install Firmwares below.';
       } catch (err) {
         if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
       } finally { bar.hidden = true; }
     };
 
-    q('#btnFlashPack').onclick = async () => {
-      const st = q('#statusPack'), bar = q('#progPack');
-      st.className = 'status';
-      try {
-        const packed = buildPack();
-        bar.hidden = false; bar.value = 0;
-        await TMLPacker.flashDfuTarget({
-          bytes: packed.bytes,
-          targetAddress: TMLPacker.ADDR_PACK_QSPI,
-          expectQspi: true,
-          onStep: (t) => { st.textContent = t; },
-          onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
-        });
-        st.className = 'status ok';
-        st.textContent = 'Pack flashed. Touch 2 is rebooting.';
-      } catch (err) {
-        if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
-      } finally { bar.hidden = true; }
-    };
+    q('#btnFlashPack').onclick = () => flashPackUi(q('#statusPack'), q('#progPack'));
 
     q('#btnFlashSolo').onclick = async () => {
       const inst = state.soloInst;

@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -57,14 +57,15 @@
           <div class="mt-controls">
             <button type="button" class="btn-outline" id="btnCheckDevice">Connect</button>
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
-            <button type="button" class="btn-solid" id="btnFlashMulti">Install Bootloader</button>
+            <button type="button" class="btn-outline" id="btnFlashMulti">Install MultiTouch Bootloader</button>
+            <button type="button" class="btn-solid" id="btnFlashFirmwares">Install Firmwares</button>
           </div>
         </div>
 
         <div class="mt-manual" aria-label="How MultiTouch Bootloader works">
           <div class="mt-step">
             <h3>1. Set up once</h3>
-            <p>Click <strong>Install Bootloader</strong> to put MultiTouch Bootloader on your Touch 2 and load your chosen instruments. On normal power-ups your last-used instrument starts right away.</p>
+            <p>Click <strong>Install MultiTouch Bootloader</strong> to install the bootloader, then click <strong>Install Firmwares</strong>. On normal power-ups your last-used instrument starts right away.</p>
           </div>
           <div class="mt-step">
             <h3>2. Switch instruments</h3>
@@ -72,11 +73,14 @@
           </div>
           <div class="mt-step">
             <h3>3. Check &amp; update</h3>
-            <p>To update your selection of firmwares: open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Connect</strong> to see installed versions or <strong>Install Bootloader</strong> to flash right away.</p>
+            <p>Open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Connect</strong> to see installed versions or <strong>Install Firmwares</strong> to upload your updated banks right away.</p>
           </div>
         </div>
 
-        <p class="mt-device-status status" id="mtDeviceStatus" hidden></p>
+        <div class="mt-device-bar" id="mtDeviceBar" hidden>
+          <span class="status" id="mtDeviceStatus"></span>
+          <progress id="progInlinePack" max="1" value="0" hidden></progress>
+        </div>
 
         <div class="mt-banks">
           <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
@@ -114,26 +118,26 @@
 
       <div id="dlgMultiBody">
         <div class="notice">
-          <p><strong>Step 1 (first time only) · Install MultiTouch bootloader</strong> <span id="dlgBootVerNote"></span></p>
+          <p><strong>Step 1 (first time only) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
           <ol>
             <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
-            <li>Click <strong>Install bootloader</strong> and pick the DFU device. Your Touch 2 will restart into Update Mode.</li>
+            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device. Your Touch 2 will restart into Update Mode.</li>
           </ol>
           <div class="flashgo">
-            <button type="button" id="btnFlashBoot">Install bootloader</button>
+            <button type="button" id="btnFlashBoot">Install MultiTouch Bootloader</button>
             <progress id="progBoot" max="1" value="0" hidden></progress>
             <span class="status" id="statusBoot"></span>
           </div>
         </div>
 
         <div class="notice">
-          <p><strong>Step 2 · Flash your instruments (<span id="dlgPackSize">0 MB</span>)</strong></p>
+          <p><strong>Step 2 · Install Firmwares (<span id="dlgPackSize">0 MB</span>)</strong></p>
           <ol>
-            <li>Open the voice menu (<strong>P10 + P11</strong> within 1 second of <strong>RESET</strong>), or hold <strong>P10</strong> for 2 seconds for Update Mode.</li>
-            <li>Click <strong>Flash instruments</strong> and select <em>MultiTouch Bootloader</em>.</li>
+            <li>Open the voice menu (<strong>P10 + P11</strong> within 1 second of <strong>RESET</strong>), or wait a moment after Step 1.</li>
+            <li>Click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
           </ol>
           <div class="flashgo">
-            <button type="button" class="primary" id="btnFlashPack">Flash instruments</button>
+            <button type="button" class="primary" id="btnFlashPack">Install Firmwares</button>
             <progress id="progPack" max="1" value="0" hidden></progress>
             <span class="status" id="statusPack"></span>
           </div>
@@ -172,9 +176,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=2"></script>
-  <script src="vendor/webdfu/dfuse.js?v=2"></script>
-  <script src="packer.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="vendor/webdfu/dfu.js?v=3"></script>
+  <script src="vendor/webdfu/dfuse.js?v=3"></script>
+  <script src="packer.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
