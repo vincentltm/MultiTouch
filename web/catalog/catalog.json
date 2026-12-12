@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:46:25Z",
+  "generated_at": "2026-12-12T02:55:50Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -167,6 +167,82 @@
       "solo_version": "v1.1.0",
       "solo_filename": "AudreyTouch.bin",
       "solo_url": "https://github.com/Synthux-Academy/AudreyTouch/releases/download/v1.1.0/AudreyTouch.bin"
+    },
+    {
+      "id": "touchbloop",
+      "name": "TouchBloop",
+      "spoken": "Touch Bloop",
+      "platform": "touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Glitch and beat-repeat micro-looper inspired by Chase Bliss Blooper.",
+      "repo": "https://github.com/Synthux-Academy/TouchBloop",
+      "tags": [
+        "looper",
+        "fx",
+        "experimental"
+      ],
+      "commit_sha": "a920d06397881908e672178e7b082b021793309c",
+      "built_at": "2026-12-12T02:55:50Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchbloop.wav",
+      "voice_pcm": "catalog/voices/touchbloop.pcm",
+      "voice_bytes": 39232,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchbloop.bin",
+      "firmware_size": 111152,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240006ED",
+      "crc32": "0x65D36EDA",
+      "sha256": "5f5423a63222cc72c79b6900b7004f517f9c451200457c503394b4519301c1e8",
+      "solo_bin": "catalog/firmware/touchbloop_solo.bin",
+      "solo_kind": "internal",
+      "solo_size": 110096,
+      "solo_address": "0x08000000",
+      "solo_version": "v1.0.2",
+      "solo_filename": "TouchBloop_1.0.2.bin",
+      "solo_url": "https://github.com/Synthux-Academy/TouchBloop/releases/download/v1.0.2/TouchBloop_1.0.2.bin"
+    },
+    {
+      "id": "touchfx",
+      "name": "TouchFX",
+      "spoken": "Touch FX",
+      "platform": "touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Multi-effects engine with modulated delay, reverb, multi-stage drive, and bitcrusher.",
+      "repo": "https://github.com/Synthux-Academy/TouchFX",
+      "tags": [
+        "fx"
+      ],
+      "commit_sha": "14ef89432e8f1bca077ee36deaed99f69716f8ad",
+      "built_at": "2026-12-12T02:55:50Z",
+      "expected_mode": "sram",
+      "voice_wav": "catalog/voices/touchfx.wav",
+      "voice_pcm": "catalog/voices/touchfx.pcm",
+      "voice_bytes": 56948,
+      "firmware_ready": true,
+      "firmware_bin": "catalog/firmware/touchfx.bin",
+      "firmware_size": 103004,
+      "firmware_kind": "sram",
+      "exec_region": "SRAM",
+      "reset_handler": "0x240006DD",
+      "crc32": "0x4AC4F582",
+      "sha256": "5b946f4d2b41cd5a0981189a5e5f3b913d2c44f319d3e6851546308d34c3458a",
+      "solo_bin": "catalog/firmware/touchfx_solo.bin",
+      "solo_kind": "internal",
+      "solo_size": 104172,
+      "solo_address": "0x08000000",
+      "solo_version": "v1.0.0",
+      "solo_filename": "TouchFX.bin",
+      "solo_url": "https://github.com/Synthux-Academy/TouchFX/releases/download/v1.0.0/TouchFX.bin"
     },
     {
       "id": "clessidra",

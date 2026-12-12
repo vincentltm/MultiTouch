@@ -82,9 +82,9 @@ def ensure_repo_cloned(repo_url: str, repo_dir: Path, use_shared_libs: bool, tar
         if target_sha and cur.returncode == 0 and cur.stdout.strip() != target_sha:
             shutil.rmtree(repo_dir)
     if not repo_dir.exists():
-        clone_cmd = ["git", "clone", "--depth", "1"]
+        clone_cmd = ["git", "clone", "--depth", "1", "--filter=blob:none"]
         if not use_shared_libs:
-            clone_cmd.append("--recursive")
+            clone_cmd.extend(["--recursive", "--shallow-submodules", "--jobs", "8"])
         clone_cmd.extend([repo_url, str(repo_dir)])
         subprocess.run(clone_cmd, check=True)
 
@@ -142,7 +142,7 @@ def compile_repo(
 ) -> bytes:
     b = inst["build"]
     slug = inst["id"]
-    use_shared = bool(shared_libdaisy and (shared_libdaisy / "build/libdaisy.a").exists())
+    use_shared = (not b.get("use_local_libs")) and bool(shared_libdaisy and (shared_libdaisy / "build/libdaisy.a").exists())
 
     # Ensure any dependent repository is cloned (e.g. glor-na-si includes TouchString/lib headers)
     for dep_id in b.get("depends_on", []):
@@ -157,6 +157,11 @@ def compile_repo(
         repo_dir = work_dir / slug
         use_temp_build = False
         ensure_repo_cloned(inst["repo"], repo_dir, use_shared, target_sha=target_sha)
+        if not use_shared and not (repo_dir / b.get("subdir", ".") / "lib/libDaisy/core/Makefile").exists():
+            subprocess.run(
+                ["git", "-C", str(repo_dir), "submodule", "update", "--init", "--recursive", "--depth", "1", "--jobs", "8"],
+                check=True,
+            )
 
     # Initialize specific lightweight submodules if needed (e.g. TouchPlaited's thirdparty/stmlib)
     for sub in b.get("submodules", []):
@@ -189,6 +194,8 @@ def compile_repo(
             local_daisysp = make_dir / "lib/DaisySP"
             if local_daisysp.exists():
                 subprocess.run(["make", "-C", str(local_daisysp), "-j8"] + ([f"GCC_PATH={gcc_path}"] if gcc_path else []), check=True)
+                if (local_daisysp / "DaisySP-LGPL/Makefile").exists():
+                    subprocess.run(["make", "-C", str(local_daisysp / "DaisySP-LGPL"), "-j8"] + ([f"GCC_PATH={gcc_path}"] if gcc_path else []), check=True)
 
     env = make_env_with_python_shim(work_dir)
     kind = b["kind"]

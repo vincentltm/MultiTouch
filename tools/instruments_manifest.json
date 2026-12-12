@@ -82,6 +82,56 @@
       }
     },
     {
+      "id": "touchbloop",
+      "name": "TouchBloop",
+      "spoken": "Touch Bloop",
+      "platform": "touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Glitch and beat-repeat micro-looper inspired by Chase Bliss Blooper.",
+      "repo": "https://github.com/Synthux-Academy/TouchBloop",
+      "tags": [
+        "looper",
+        "fx",
+        "experimental"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "use_local_libs": true,
+        "make_vars": {
+          "LDSCRIPT": "alt_sram.lds"
+        }
+      }
+    },
+    {
+      "id": "touchfx",
+      "name": "TouchFX",
+      "spoken": "Touch FX",
+      "platform": "touch",
+      "collection": "official",
+      "author": {
+        "name": "Synthux Academy",
+        "url": "https://github.com/Synthux-Academy"
+      },
+      "description": "Multi-effects engine with modulated delay, reverb, multi-stage drive, and bitcrusher.",
+      "repo": "https://github.com/Synthux-Academy/TouchFX",
+      "tags": [
+        "fx"
+      ],
+      "build": {
+        "kind": "make_sram",
+        "subdir": ".",
+        "use_local_libs": true,
+        "make_vars": {
+          "LDSCRIPT": "alt_sram.lds"
+        }
+      }
+    },
+    {
       "id": "clessidra",
       "name": "Clessidra",
       "spoken": "Clessidra",
