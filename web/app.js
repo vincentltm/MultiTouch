@@ -8,6 +8,10 @@
     { idx: 2, label: 'Bank 3: Residency (Down)' },
   ];
 
+  // Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01/RST second-last, P02)
+  const PAD_FILL_ORDER = [3, 4, 5, 6, 7, 8, 9, 0, 1, 2];
+  const PAD_LABELS = ['MIX', 'RST', 'CLK', 'OSC', 'FLT', 'GND', 'DLY', 'VCC', 'AMP', 'FBK'];
+
   const COLLECTIONS = [
     { id: 'official',  title: 'Official Synthux', lead: 'Official Synthux Academy instruments for Simple Touch 2.' },
     { id: 'residency', title: 'Residency 2026',   lead: 'Eight Simple Touch 2 firmwares from Cohort #02 of the Synthux Residency.' },
@@ -21,8 +25,8 @@
   const state = {
     catalog: null,
     currentBank: 0,
-    selectedPad: 0,
-    defaultSlot: 0,
+    selectedPad: 3,
+    defaultSlot: 3,
     slots: Array(TMLPacker.NUM_SLOTS).fill(null),
     assetCache: new Map(),
     promptMenuPcm: null,
@@ -82,10 +86,11 @@
     };
     if (advance) {
       const base = state.currentBank * 10;
+      const curPos = PAD_FILL_ORDER.indexOf(state.selectedPad);
       for (let i = 1; i <= 10; i++) {
-        const cand = base + ((state.selectedPad + i) % 10);
-        if (!state.slots[cand]) {
-          state.selectedPad = cand % 10;
+        const nextPad = PAD_FILL_ORDER[(curPos + i) % 10];
+        if (!state.slots[base + nextPad]) {
+          state.selectedPad = nextPad;
           break;
         }
       }
@@ -94,7 +99,7 @@
     }
   }
 
-  // Bank 1 = Official, Bank 2 = Community, Bank 3 = Residency
+  // Bank 1 = Official, Bank 2 = Community, Bank 3 = Residency (starting in middle row P03..P07)
   async function loadDefaultBanks() {
     if (!state.catalog) return;
     state.slots.fill(null);
@@ -105,14 +110,14 @@
     ];
     const jobs = [];
     byCol.forEach((list, bankIdx) => {
-      list.slice(0, 10).forEach((inst, padIdx) => {
-        jobs.push(assignToSlot(bankIdx * 10 + padIdx, inst, false));
+      list.slice(0, 10).forEach((inst, offset) => {
+        jobs.push(assignToSlot(bankIdx * 10 + PAD_FILL_ORDER[offset], inst, false));
       });
     });
     await Promise.all(jobs);
     state.currentBank = 0;
-    state.selectedPad = 0;
-    state.defaultSlot = 0;
+    state.selectedPad = PAD_FILL_ORDER[0];
+    state.defaultSlot = PAD_FILL_ORDER[0];
     renderAll();
   }
 
@@ -153,9 +158,8 @@
       return btn;
     }));
 
-    // 10 pads for active bank
-    const padsWrap = q('#mtPads');
-    padsWrap.replaceChildren(...Array.from({ length: 10 }, (_, pad) => {
+    // 10 pads arranged like the Touch 2 surface: Top (P00, P01/RST, P02), Mid (P03..P07), Bot (P08, P09)
+    const makePadEl = (pad) => {
       const idx = gSlot(state.currentBank, pad);
       const s = state.slots[idx];
       const div = document.createElement('div');
@@ -164,7 +168,7 @@
       div.setAttribute('role', 'button');
       div.innerHTML = `
         <div class="mt-pad-top">
-          <span>P0${pad}${state.defaultSlot === idx && s ? ' · DEF' : ''}</span>
+          <span>P0${pad} · ${PAD_LABELS[pad]}${state.defaultSlot === idx && s ? ' · DEF' : ''}</span>
           ${s ? `<button type="button" class="mt-pad-clear" title="Clear pad">×</button>` : ''}
         </div>
         <div class="mt-pad-name">${s ? esc(s.name) : 'Empty'}</div>
@@ -181,7 +185,21 @@
         renderDirectory();
       };
       return div;
-    }));
+    };
+
+    const rowTop = document.createElement('div');
+    rowTop.className = 'mt-row-top';
+    [0, 1, 2].forEach(p => rowTop.append(makePadEl(p)));
+
+    const rowMid = document.createElement('div');
+    rowMid.className = 'mt-row-mid';
+    [3, 4, 5, 6, 7].forEach(p => rowMid.append(makePadEl(p)));
+
+    const rowBot = document.createElement('div');
+    rowBot.className = 'mt-row-bot';
+    [8, 9].forEach(p => rowBot.append(makePadEl(p)));
+
+    q('#mtPads').replaceChildren(rowTop, rowMid, rowBot);
 
     q('#mtTargetMsg').textContent = `Target: Bank ${state.currentBank + 1} · P0${state.selectedPad}`;
   }

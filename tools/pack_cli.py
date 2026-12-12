@@ -23,6 +23,8 @@ PACK_VERSION = 2
 NUM_BANKS = 3            # Switch A: Up=Bank 1, Center=Bank 2, Down=Bank 3
 PADS_PER_BANK = 10       # P00..P09
 NUM_SLOTS = NUM_BANKS * PADS_PER_BANK  # 30 slots
+# Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01/RST second-last, P02)
+PAD_FILL_ORDER = [3, 4, 5, 6, 7, 8, 9, 0, 1, 2]
 
 SLOT_FLAG_OCCUPIED = 1 << 0
 SLOT_FLAG_QSPI_XIP = 1 << 1
@@ -220,7 +222,7 @@ def main():
     ap.add_argument("--verify", help="Verify an existing pack .bin image")
     ap.add_argument("--catalog", default="web/catalog/catalog.json")
     ap.add_argument("--slots", default="", help="Comma-separated up to 30 instrument IDs (default: all ready instruments)")
-    ap.add_argument("--default-slot", type=int, default=0)
+    ap.add_argument("--default-slot", type=int, default=-1)
     ap.add_argument("-o", "--out", default="build/multitouch_pack.bin")
     args = ap.parse_args()
 
@@ -240,12 +242,17 @@ def main():
             chosen.append("")
     else:
         # Bank 1 (0..9): Official | Bank 2 (10..19): Community | Bank 3 (20..29): Residency
+        # Within each bank, fill starting on the middle row (P03..P07) with P01 (RST) second-last.
         chosen = [""] * NUM_SLOTS
-        bank_Cols = [("official", 0), ("community", 10), ("residency", 20)]
-        for col_name, base_idx in bank_Cols:
+        bank_cols = [("official", 0), ("community", 10), ("residency", 20)]
+        for col_name, base_idx in bank_cols:
             col_ready = [e["id"] for e in cat["instruments"] if e.get("firmware_ready") and e.get("collection") == col_name]
             for offset, cid in enumerate(col_ready[:PADS_PER_BANK]):
-                chosen[base_idx + offset] = cid
+                chosen[base_idx + PAD_FILL_ORDER[offset]] = cid
+
+    default_slot = args.default_slot
+    if default_slot < 0:
+        default_slot = next((i for i, cid in enumerate(chosen) if cid), 0)
 
     slots_input = []
     for idx in range(NUM_SLOTS):
@@ -275,7 +282,7 @@ def main():
 
     img = build_pack_image(
         slots_input,
-        default_slot=args.default_slot,
+        default_slot=default_slot,
         prompt_menu_pcm=pm_bytes,
         prompt_dfu_pcm=pd_bytes,
         prompt_banks_pcm=bank_bytes,
