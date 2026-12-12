@@ -102,6 +102,34 @@ def make_env_with_python_shim(work_dir: Path) -> dict:
     return env
 
 
+def fetch_author_solo_release(inst: dict) -> tuple[str, str, str, bytes] | None:
+    """Fetches the author's official prebuilt .bin release (GitHub Releases API or explicit solo_url)."""
+    b = inst.get("build", {})
+    url = b.get("solo_url") or b.get("binary_url")
+    tag = b.get("solo_tag", "release")
+    if not url and "github.com/" in inst["repo"]:
+        owner_repo = inst["repo"].split("github.com/")[1].strip("/")
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{owner_repo}/releases",
+            headers={"User-Agent": "Touch2-MultiLoader-Builder/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
+            rels = json.loads(r.read())
+        for rel in rels:
+            bins = [a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".bin")]
+            if bins:
+                url = bins[0]["browser_download_url"]
+                tag = rel.get("tag_name") or bins[0]["name"]
+                break
+    if not url:
+        return None
+    data = download_bytes(url)
+    kind, _sp, _rv = classify_vector_table(data)
+    if kind not in ("internal", "sram", "qspi"):
+        raise RuntimeError(f"Unexpected author binary vector table ({kind}) from {url}")
+    return (tag, url.split("/")[-1], url, data)
+
+
 def compile_repo(
     inst: dict,
     by_id: dict,
@@ -111,7 +139,6 @@ def compile_repo(
     shared_daisysp: Path | None,
     gcc_path: str | None,
     target_sha: str = "",
-    app_type_override: str = "",
 ) -> bytes:
     b = inst["build"]
     slug = inst["id"]
@@ -165,9 +192,7 @@ def compile_repo(
 
     env = make_env_with_python_shim(work_dir)
     kind = b["kind"]
-    if app_type_override:
-        subprocess.run(make_args + [f"APP_TYPE={app_type_override}"], env=env, check=True)
-    elif kind == "make_sram":
+    if kind == "make_sram":
         res = subprocess.run(make_args + ["APP_TYPE=BOOT_SRAM"], env=env)
         if res.returncode != 0:
             # Stock STM32H750IB_sram.lds places .bss in 128 KB DTCMRAM; retry with
@@ -200,6 +225,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="Force rebuild/fetch all instruments")
     ap.add_argument("--ids", default="", help="Comma-separated list of instrument IDs to force build/fetch")
     ap.add_argument("--skip-compile", action="store_true", help="Only scan existing .bin files")
+    ap.add_argument("--fetch-solo", action="store_true", help="Fetch author-released solo .bin binaries")
     ap.add_argument("--gcc-path", default=os.environ.get("GCC_PATH", "/Users/vmaurer/.pico-sdk/toolchain/14_2_Rel1/bin"))
     args = ap.parse_args()
 
@@ -261,16 +287,24 @@ def main():
                         inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path, target_sha=remote_sha
                     )
                 bin_path.write_bytes(data)
-                if b["kind"] != "prebuilt_qspi" and slug != "touchplaited":
-                    solo_data = compile_repo(
-                        inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path,
-                        target_sha=remote_sha, app_type_override="BOOT_NONE",
-                    )
-                    if len(solo_data) <= 131072:
-                        (fw_dir / f"{slug}_solo.bin").write_bytes(solo_data)
                 build_state[slug] = {"commit_sha": remote_sha, "built_at": now_iso}
             except Exception as exc:
                 print(f"  WARN: could not build {slug}: {exc}")
+
+        solo_path = fw_dir / f"{slug}_solo.bin"
+        if args.fetch_solo or needs_build or not solo_path.exists():
+            try:
+                solo_res = fetch_author_solo_release(inst)
+                if solo_res:
+                    tag, fname, solo_url, solo_data = solo_res
+                    solo_path.write_bytes(solo_data)
+                    st = build_state.setdefault(slug, {"commit_sha": remote_sha, "built_at": now_iso})
+                    st["solo_version"] = tag
+                    st["solo_filename"] = fname
+                    st["solo_url"] = solo_url
+                    print(f"  [solo]  {slug:15s} <- {fname} ({tag}, {len(solo_data)/1024:.1f} KB)")
+            except Exception as exc:
+                print(f"  WARN: could not fetch author solo release for {slug}: {exc}")
 
         cur_sha = build_state.get(slug, {}).get("commit_sha") or remote_sha
         built_at = build_state.get(slug, {}).get("built_at", "")
@@ -309,11 +343,17 @@ def main():
                 "crc32": f"0x{crc:08X}",
                 "sha256": sha,
             })
-            solo_path = fw_dir / f"{slug}_solo.bin"
             if solo_path.exists():
+                solo_raw = solo_path.read_bytes()
+                skind, _ssp, _srv = classify_vector_table(solo_raw)
+                st_meta = build_state.get(slug, {})
                 entry["solo_bin"] = f"catalog/firmware/{slug}_solo.bin"
-                entry["solo_size"] = solo_path.stat().st_size
-                entry["solo_address"] = "0x08000000"
+                entry["solo_kind"] = skind
+                entry["solo_size"] = len(solo_raw)
+                entry["solo_address"] = "0x08000000" if skind == "internal" else "0x90040000"
+                entry["solo_version"] = st_meta.get("solo_version", "")
+                entry["solo_filename"] = st_meta.get("solo_filename", "")
+                entry["solo_url"] = st_meta.get("solo_url", "")
             short_sha = cur_sha[:7] if cur_sha else "local"
             print(f"  [ready] {slug:15s} | {region_label:6s} | {len(raw)/1024:6.1f} KB | entry=0x{reset:08X} | @{short_sha}")
 

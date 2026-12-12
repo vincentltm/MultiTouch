@@ -355,14 +355,17 @@
     q('#statusSolo').textContent = '';
     q('#btnFlashSolo').disabled = false;
     const repoLink = `<a href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">GitHub &amp; manual ↗</a>`;
-    if (inst.solo_bin) {
-      q('#soloHead').innerHTML = `<strong>Single instrument · Daisy Web DFU</strong>`;
+    const soloKind = inst.solo_kind || (inst.solo_bin ? 'internal' : inst.firmware_kind);
+    const verLabel = [inst.solo_filename, inst.solo_version].filter(Boolean).join(' · ');
+    const verHtml = verLabel ? `<code>${esc(verLabel)}</code><br>` : '';
+    if (soloKind === 'internal') {
+      q('#soloHead').innerHTML = `<strong>Author release · Standard Daisy Web DFU</strong>`;
       q('#soloDesc').innerHTML =
-        `Hold <strong>BOOT</strong>, tap <strong>RESET</strong>, release <strong>BOOT</strong>, then click <strong>Connect and flash</strong>. <em>(Flashes internal flash; replaces MultiTouch Bootloader if installed.)</em> · ${repoLink}`;
+        `${verHtml}Hold <strong>BOOT</strong>, tap <strong>RESET</strong>, release <strong>BOOT</strong>, then click <strong>Connect and flash</strong>. <em>(Flashes internal flash; replaces MultiTouch Bootloader if installed.)</em> · ${repoLink}`;
     } else {
-      q('#soloHead').innerHTML = `<strong>Single instrument · Daisy QSPI Bootloader</strong>`;
+      q('#soloHead').innerHTML = `<strong>Author release · Daisy QSPI Bootloader</strong>`;
       q('#soloDesc').innerHTML =
-        `Over 128 KB — needs Daisy Bootloader (tap <strong>RESET</strong>, press <strong>BOOT</strong> while LED pulses), or use <strong>MultiTouch Bootloader</strong> below. · ${repoLink}`;
+        `${verHtml}Uses Daisy's QSPI Bootloader (tap <strong>RESET</strong>, press <strong>BOOT</strong> while the LED pulses), or load onto a pad in <strong>MultiTouch Bootloader</strong> below. · ${repoLink}`;
     }
     q('#flashDialog').showModal();
   }
@@ -580,7 +583,7 @@
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
         st.className = 'status ok';
-        st.textContent = 'MultiTouch Bootloader installed. Wait a moment for Update Mode, then click Install Firmwares below.';
+        st.textContent = 'MultiTouch Bootloader installed. If Touch 2 already had firmwares loaded, tap RESET + P10/P11 (within 1s) for the voice menu, then click Install Firmwares below.';
       } catch (err) {
         if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
       } finally { bar.hidden = true; }
@@ -600,26 +603,18 @@
       st.className = 'status';
       try {
         bar.hidden = false; bar.value = 0;
-        if (inst.solo_bin) {
-          const soloBytes = await fetchBuf(inst.solo_bin);
-          await TMLPacker.flashDfuTarget({
-            bytes: soloBytes,
-            targetAddress: TMLPacker.ADDR_INTERNAL,
-            expectQspi: false,
-            onStep: (t) => { st.textContent = t; },
-            onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
-          });
-        } else {
-          const { fwBytes } = await loadAssets(inst);
-          await TMLPacker.flashDfuTarget({
-            bytes: fwBytes,
-            targetAddress: TMLPacker.ADDR_QSPI_SOLO,
-            expectQspi: true,
-            disallowMultiTouch: true,
-            onStep: (t) => { st.textContent = t; },
-            onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
-          });
-        }
+        const binPath = inst.solo_bin || inst.firmware_bin;
+        const soloKind = inst.solo_kind || (inst.solo_bin ? 'internal' : inst.firmware_kind);
+        const isInternal = soloKind === 'internal';
+        const soloBytes = await fetchBuf(binPath);
+        await TMLPacker.flashDfuTarget({
+          bytes: soloBytes,
+          targetAddress: isInternal ? TMLPacker.ADDR_INTERNAL : TMLPacker.ADDR_QSPI_SOLO,
+          expectQspi: !isInternal,
+          disallowMultiTouch: !isInternal,
+          onStep: (t) => { st.textContent = t; },
+          onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
+        });
         st.className = 'status ok';
         st.textContent = `Flashed ${inst.name}.`;
       } catch (err) {

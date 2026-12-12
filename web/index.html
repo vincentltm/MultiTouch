@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +25,7 @@
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Click <strong>Upload to device</strong> on any card to flash it like the Daisy Web Flasher, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments on the device.
+      Click <strong>Upload to device</strong> on any card to flash the author's release, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments directly on the device.
     </p>
 
     <main>
@@ -121,7 +121,7 @@
           <p><strong>Step 1 (first time only) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
           <ol>
             <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
-            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device. Your Touch 2 will restart into Update Mode.</li>
+            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device.</li>
           </ol>
           <div class="flashgo">
             <button type="button" id="btnFlashBoot">Install MultiTouch Bootloader</button>
@@ -133,7 +133,7 @@
         <div class="notice">
           <p><strong>Step 2 · Install Firmwares (<span id="dlgPackSize">0 MB</span>)</strong></p>
           <ol>
-            <li>Open the voice menu (<strong>P10 + P11</strong> within 1 second of <strong>RESET</strong>), or wait a moment after Step 1.</li>
+            <li>If Touch 2 booted an existing firmware, tap <strong>RESET</strong> and hold <strong>P10 + P11</strong> (within 1s) for the voice menu — a blank Touch 2 enters Update Mode automatically.</li>
             <li>Click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
           </ol>
           <div class="flashgo">
@@ -184,9 +184,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=8"></script>
-  <script src="vendor/webdfu/dfuse.js?v=8"></script>
-  <script src="packer.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="vendor/webdfu/dfu.js?v=9"></script>
+  <script src="vendor/webdfu/dfuse.js?v=9"></script>
+  <script src="packer.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

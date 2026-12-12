@@ -1,78 +1,135 @@
 {
   "touchbass": {
     "commit_sha": "df9b4a037721f5af4b307c2f906086141d9befaf",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v1.0.4",
+    "solo_filename": "TouchBass_1.0.4.bin",
+    "solo_url": "https://github.com/Synthux-Academy/TouchBass/releases/download/v1.0.4/TouchBass_1.0.4.bin"
   },
   "touchstring": {
     "commit_sha": "a8e6e702ad57f314a3a9030bc62b4346ba0a087a",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v2.0.1",
+    "solo_filename": "TouchString_2.0.1.bin",
+    "solo_url": "https://github.com/Synthux-Academy/TouchString/releases/download/v2.0.1/TouchString_2.0.1.bin"
   },
   "audreytouch": {
     "commit_sha": "80e097e09fd1662a69707043f56eddcce9b8e1e0",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v1.1.0",
+    "solo_filename": "AudreyTouch.bin",
+    "solo_url": "https://github.com/Synthux-Academy/AudreyTouch/releases/download/v1.1.0/AudreyTouch.bin"
   },
   "ceres": {
     "commit_sha": "f10808c94c03465c3536db75def9bcc150e9110d",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.5",
+    "solo_filename": "Ceres.bin",
+    "solo_url": "https://github.com/chrisades/Ceres/releases/download/v0.5/Ceres.bin"
   },
   "clessidra": {
     "commit_sha": "f93388fce573874d8879de184adedf92be13691b",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.3.3",
+    "solo_filename": "clessidra.bin",
+    "solo_url": "https://github.com/francesco-di-maggio/clessidra/releases/download/v0.3.3/clessidra.bin"
   },
   "degenerator": {
     "commit_sha": "6d32a0fbe58973d2b36b2af6117c969a8dcc8ae7",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v1.0",
+    "solo_filename": "Degenerator-1.0.bin",
+    "solo_url": "https://codeberg.org/johantv/Touch-Degenerator/raw/branch/main/Degenerator-1.0.bin"
   },
   "glor-na-si": {
     "commit_sha": "9ac668108d1136fd6f9c18a83577f751077d3a7e",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.8.0",
+    "solo_filename": "GlorNaSi-v08-percussion-motion-build33.bin",
+    "solo_url": "https://github.com/squarewave-studio/glor-na-si/releases/download/v0.8.0/GlorNaSi-v08-percussion-motion-build33.bin"
   },
   "lapses": {
     "commit_sha": "d7a51de14245cb08141a192cfcd42aea663bd94e",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.1",
+    "solo_filename": "lapses.bin",
+    "solo_url": "https://github.com/Oran2009/lapses/releases/download/v0.1/lapses.bin"
   },
   "nuut": {
     "commit_sha": "349999605a6356640c4971267ebf02d08a3a958e",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v.0.3",
+    "solo_filename": "nuut.bin",
+    "solo_url": "https://github.com/elaviolet/nuut/releases/download/v.0.3/nuut.bin"
   },
   "terrarium": {
     "commit_sha": "814b51dece906d407a2d0eec73c13eacbd38e639",
-    "built_at": "2026-12-08T00:13:37Z"
+    "built_at": "2026-12-08T00:13:37Z",
+    "solo_version": "release",
+    "solo_filename": "Terrarium-V1.bin",
+    "solo_url": "https://raw.githubusercontent.com/ymillion/terrarium-Touch2-Firmware/main/Terrarium-V1.bin"
   },
   "touch-ping": {
     "commit_sha": "b85b511ef4ae845f29f8c3b6fdc0dac3a67e4611",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v1.0",
+    "solo_filename": "touchping.bin",
+    "solo_url": "https://github.com/hudsonkwantes/TouchPing/releases/download/v1.0/touchping.bin"
   },
   "touchbends": {
     "commit_sha": "922cb36df70fa7eaed4439e7374501db69cbe8d4",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.10.0",
+    "solo_filename": "touchbends.bin",
+    "solo_url": "https://github.com/vincentltm/TouchBends/releases/download/v0.10.0/touchbends.bin"
   },
   "touchcreek": {
     "commit_sha": "ce4eed871384547a237c95c3c336c700647e3371",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v18",
+    "solo_filename": "CreekTouch-v18-delay.bin",
+    "solo_url": "https://github.com/imagiag/TouchCreek/releases/download/v18/CreekTouch-v18-delay.bin"
   },
   "touchpulsar": {
     "commit_sha": "0c5d4f986809bdc530d76a079143556ba70cfda1",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v12",
+    "solo_filename": "PulsarTouch-v12-clock-delay.bin",
+    "solo_url": "https://github.com/imagiag/TouchPulsar/releases/download/v12/PulsarTouch-v12-clock-delay.bin"
   },
   "touchspore": {
     "commit_sha": "124053e11d4a7e4e7ee3eb5fe4d0b4d8129bdf4e",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.2.0",
+    "solo_filename": "touchspore-v0.2.0.bin",
+    "solo_url": "https://github.com/jonwaterschoot/TouchSpore/releases/download/v0.2.0/touchspore-v0.2.0.bin"
   },
   "touchtape": {
     "commit_sha": "e4556ebf5b99dd17d6f0fffc733ad6df2ff1b517",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.9.4",
+    "solo_filename": "touch_tape_v0.9.4.bin",
+    "solo_url": "https://github.com/NikitaLoginov/touch_tape/releases/download/v0.9.4/touch_tape_v0.9.4.bin"
   },
   "touchvink": {
     "commit_sha": "2bd2e45472f35eb7ae7959a99c82b3222801d769",
-    "built_at": "2026-12-12T02:25:14Z"
+    "built_at": "2026-12-12T02:25:14Z",
+    "solo_version": "v0.2.0",
+    "solo_filename": "touchvink-v0.2.0.bin",
+    "solo_url": "https://github.com/jonwaterschoot/TouchVink/releases/download/v0.2.0/touchvink-v0.2.0.bin"
   },
   "tribaltouch": {
     "commit_sha": "f9a532a2fa398955a5e7734c9c33ff21eca2598d",
-    "built_at": "2026-12-08T00:13:37Z"
+    "built_at": "2026-12-08T00:13:37Z",
+    "solo_version": "release",
+    "solo_filename": "TribalTouch-Display-V1.bin",
+    "solo_url": "https://raw.githubusercontent.com/ymillion/tribaltouch-Touch2-Firmware/main/TribalTouch-Display-V1.bin"
   },
   "touchplaited": {
     "commit_sha": "b6e43e4a15761977a0b1c0cb4d65c30538218106",
-    "built_at": "2026-12-08T00:14:51Z"
+    "built_at": "2026-12-08T00:14:51Z",
+    "solo_version": "v1.9.0",
+    "solo_filename": "TouchPlaited.bin",
+    "solo_url": "https://github.com/jonwaterschoot/TouchPlaited/releases/download/v1.9.0/TouchPlaited.bin"
   }
 }

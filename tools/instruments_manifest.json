@@ -99,7 +99,9 @@
       ],
       "build": {
         "kind": "make_sram",
-        "subdir": "."
+        "subdir": ".",
+        "solo_url": "https://codeberg.org/johantv/Touch-Degenerator/raw/branch/main/Degenerator-1.0.bin",
+        "solo_tag": "v1.0"
       }
     },
     {
@@ -206,8 +208,7 @@
       ],
       "build": {
         "kind": "make_sram",
-        "subdir": ".",
-        "solo_boot_none": true
+        "subdir": "."
       }
     },
     {
