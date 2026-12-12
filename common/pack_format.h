@@ -11,7 +11,8 @@ namespace tml {
 //
 // Physical Offset   Memory-Mapped   Size      Purpose
 // ---------------   -------------   -------   --------------------------------
-// 0x000000..03EFFF  0x90000000      252 KB    Untouched (user PersistentStorage at 0)
+// 0x000000..03DFFF  0x90000000      248 KB    Untouched (user PersistentStorage at 0)
+// 0x03E000..03EFFF  0x9003E000        4 KB    Bootloader MPR121 Idle Baseline Calibration
 // 0x03F000..03FFFF  0x9003F000        4 KB    Active-Slot Wear-Leveled Journal (1024 entries)
 // 0x040000..0BFFFF  0x90040000      512 KB    Active BOOT_QSPI XIP Staging Window
 // 0x0C0000..7CFFFF  0x900C0000     7232 KB    Contiguous Pack Image (Header + Voices + 3 Banks x 10 Slots)
@@ -23,6 +24,8 @@ static constexpr uint32_t kSramMaxBytes        = 480u * 1024u; // 512K - 32K per
 static constexpr uint32_t kRamD2ExecBase       = 0x30008000u;
 static constexpr uint32_t kRamD2MaxBytes       = 256u * 1024u; // 256K executable RAM_D2 (preserves 512K SRAM .bss)
 
+static constexpr uint32_t kCalibOffset         = 0x03E000u;
+static constexpr uint32_t kCalibBytes          = 0x001000u;
 static constexpr uint32_t kJournalOffset       = 0x03F000u;
 static constexpr uint32_t kJournalBytes        = 0x001000u;    // 4 KB sector = 1024 x 4-byte entries
 

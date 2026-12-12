@@ -144,23 +144,61 @@ void BootMenuAudioCallback(AudioHandle::InputBuffer,
 }
 
 // ============================================================================
-// Minimal MPR121 Driver with Warm-Reset & Cold-Boot Finger Detection
+// Minimal MPR121 Driver with Bus Recovery, Repeated-START, & Cold/Warm Detection
 // ============================================================================
-constexpr uint8_t kMpr121Addr = 0x5A;
+constexpr uint8_t  kMpr121Addr = 0x5A;
+constexpr uint32_t kCalibMagic = 0x4D43414Cu; // "MCAL"
+
+struct __attribute__((packed)) PadCalibData {
+    uint32_t magic;
+    uint16_t idle_filt[12];
+    uint32_t crc32;
+};
+
+void EnsureQspiMemoryMapped();
+
+void RecoverI2c1Bus() {
+    __HAL_RCC_I2C1_FORCE_RESET();
+    System::DelayUs(10);
+    __HAL_RCC_I2C1_RELEASE_RESET();
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+
+    // Clock out 9 pulses on SCL (PB8) to free SDA (PB9) if RESET interrupted a read
+    GPIO_InitTypeDef gpio{};
+    gpio.Pin   = GPIO_PIN_8 | GPIO_PIN_9;
+    gpio.Mode  = GPIO_MODE_OUTPUT_OD;
+    gpio.Pull  = GPIO_PULLUP;
+    gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    HAL_GPIO_Init(GPIOB, &gpio);
+
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_SET);
+    for (int k = 0; k < 9; ++k) {
+        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
+        System::DelayUs(5);
+        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+        System::DelayUs(5);
+    }
+    // STOP condition
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_RESET);
+    System::DelayUs(5);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+    System::DelayUs(5);
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_SET);
+    System::DelayUs(5);
+
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_8 | GPIO_PIN_9);
+}
 
 void MprWrite(I2CHandle& i2c, uint8_t reg, uint8_t val) {
-    uint8_t buf[2] = {reg, val};
-    i2c.TransmitBlocking(kMpr121Addr, buf, 2, 10);
+    i2c.WriteDataAtAddress(kMpr121Addr, reg, 1, &val, 1, 10);
 }
 
 bool MprRead(I2CHandle& i2c, uint8_t reg, uint8_t* dst, uint16_t len) {
-    if (i2c.TransmitBlocking(kMpr121Addr, &reg, 1, 10) != I2CHandle::Result::OK) {
-        return false;
-    }
-    return i2c.ReceiveBlocking(kMpr121Addr, dst, len, 12) == I2CHandle::Result::OK;
+    return i2c.ReadDataAtAddress(kMpr121Addr, reg, 1, dst, len, 12) == I2CHandle::Result::OK;
 }
 
 void InitTouchI2c(I2CHandle& i2c) {
+    RecoverI2c1Bus();
     I2CHandle::Config cfg{};
     cfg.mode           = I2CHandle::Config::Mode::I2C_MASTER;
     cfg.periph         = I2CHandle::Config::Peripheral::I2C_1;
@@ -178,14 +216,16 @@ void ResetI2c1Hardware() {
     HAL_GPIO_DeInit(GPIOB, GPIO_PIN_8 | GPIO_PIN_9);
 }
 
+// Configure MPR121 with FIXED charge current/time (AUTOCONFIG OFF, matching libDaisy Mpr121)
+// so holding fingers across power-on cannot be compensated away by per-pad CDC scaling!
 void ConfigureMpr121Fresh(I2CHandle& i2c) {
     MprWrite(i2c, 0x80, 0x63); // Soft reset
     System::Delay(5);
     MprWrite(i2c, 0x5E, 0x00); // Stop mode
 
     for (uint8_t i = 0; i < 12; ++i) {
-        uint8_t touch_th = (i == 1) ? 18 : 6;
-        uint8_t rel_th   = (i == 1) ? 10 : 3;
+        uint8_t touch_th = (i == 1) ? 16 : 6;
+        uint8_t rel_th   = (i == 1) ? 8 : 3;
         MprWrite(i2c, 0x41 + i * 2, touch_th);
         MprWrite(i2c, 0x42 + i * 2, rel_th);
     }
@@ -195,21 +235,56 @@ void ConfigureMpr121Fresh(I2CHandle& i2c) {
     MprWrite(i2c, 0x2D, 0x0E);
     MprWrite(i2c, 0x2E, 0x00);
     MprWrite(i2c, 0x2F, 0x01);
-    MprWrite(i2c, 0x30, 0x01);
-    MprWrite(i2c, 0x31, 0x10);
-    MprWrite(i2c, 0x32, 0x04);
+    MprWrite(i2c, 0x30, 0x05);
+    MprWrite(i2c, 0x31, 0x01);
+    MprWrite(i2c, 0x32, 0x00);
     MprWrite(i2c, 0x33, 0x00);
     MprWrite(i2c, 0x34, 0x00);
     MprWrite(i2c, 0x35, 0x00);
-    MprWrite(i2c, 0x5B, 0x11);
-    MprWrite(i2c, 0x5C, 0x50); // CDC = 16uA, FFI = 10
-    MprWrite(i2c, 0x5D, 0x41); // CDT = 1us, SFI = 4, ESI = 2ms
-    MprWrite(i2c, 0x7D, 200);
-    MprWrite(i2c, 0x7E, 130);
-    MprWrite(i2c, 0x7F, 180);
-    MprWrite(i2c, 0x7B, 0x4B);
+    MprWrite(i2c, 0x5B, 0x00);
+    MprWrite(i2c, 0x5C, 0x10); // Fixed CDC = 16uA, FFI = 6
+    MprWrite(i2c, 0x5D, 0x20); // Fixed CDT = 0.5us, SFI = 4, ESI = 1ms
+    MprWrite(i2c, 0x7B, 0x00); // AUTOCONFIG OFF
     MprWrite(i2c, 0x7C, 0x00);
     MprWrite(i2c, 0x5E, 0x8C); // Run all 12 electrodes
+}
+
+bool ReadFilteredAll(I2CHandle& i2c, uint16_t filt[12]) {
+    uint8_t raw[24] = {};
+    if (!MprRead(i2c, 0x04, raw, 24)) return false;
+    for (int i = 0; i < 12; ++i) {
+        filt[i] = static_cast<uint16_t>((raw[i * 2] | (raw[i * 2 + 1] << 8)) & 0x03FFu);
+    }
+    return true;
+}
+
+bool LoadPadCalib(PadCalibData& out) {
+    EnsureQspiMemoryMapped();
+    const auto* ptr = reinterpret_cast<const PadCalibData*>(tml::kQspiMappedBase + tml::kCalibOffset);
+    if (ptr->magic != kCalibMagic) return false;
+    if (tml::Crc32(ptr, sizeof(PadCalibData) - sizeof(uint32_t)) != ptr->crc32) return false;
+    out = *ptr;
+    return true;
+}
+
+void SavePadCalibIfBlank(const uint16_t filt[12]) {
+    PadCalibData existing{};
+    if (LoadPadCalib(existing)) return;
+    // Sanity check: all pads should be healthy (> 80) before saving idle calibration
+    for (int i = 0; i < 12; ++i) {
+        if (filt[i] < 80u) return;
+    }
+    PadCalibData cal{};
+    cal.magic = kCalibMagic;
+    for (int i = 0; i < 12; ++i) cal.idle_filt[i] = filt[i];
+    cal.crc32 = tml::Crc32(&cal, sizeof(PadCalibData) - sizeof(uint32_t));
+
+    g_hw.qspi.Erase(tml::kCalibOffset, tml::kCalibOffset + tml::kCalibBytes);
+    g_hw.qspi.Write(tml::kCalibOffset, sizeof(cal), reinterpret_cast<uint8_t*>(&cal));
+    EnsureQspiMemoryMapped();
+    SCB_InvalidateDCache_by_Addr(
+        reinterpret_cast<uint32_t*>(tml::kQspiMappedBase + tml::kCalibOffset),
+        tml::kCalibBytes);
 }
 
 uint16_t ReadTouchMask(I2CHandle& i2c) {
@@ -225,46 +300,60 @@ bool CheckBootComboP10P11() {
     InitTouchI2c(i2c);
 
     // 1. Warm-reset check BEFORE soft-resetting MPR121:
-    // If Daisy Seed was reset while 3V3 stayed live, MPR121 still has its active baseline!
+    // If Daisy Seed was reset while 3V3 stayed live, MPR121 still holds the previous firmware's
+    // active baseline. Check BOTH touch_status bits AND raw (baseline - filt) >= 6 on P10 & P11!
     uint8_t ecr = 0;
     if (MprRead(i2c, 0x5E, &ecr, 1) && ((ecr & 0x0Fu) >= 12u)) {
         uint16_t warm_mask = ReadTouchMask(i2c);
         if ((warm_mask & kCombo) == kCombo) {
             return true;
         }
+        uint16_t filt[12] = {};
+        uint8_t  base[12] = {};
+        if (ReadFilteredAll(i2c, filt) && MprRead(i2c, 0x1E, base, 12)) {
+            int d10 = static_cast<int>(base[10] << 2) - static_cast<int>(filt[10]);
+            int d11 = static_cast<int>(base[11] << 2) - static_cast<int>(filt[11]);
+            if (d10 >= 6 && d11 >= 6) {
+                return true;
+            }
+        }
     }
 
-    // 2. Fresh configure + Cold power-on raw filtered check:
-    // If fingers were already pressing P10+P11 during cold USB plug-in, auto-baseline
-    // would absorb the touch into baseline, BUT raw 10-bit Filtered Data (0x04..0x1B) on
-    // P10 & P11 drops substantially below untouched sibling pads P00..P09!
+    // 2. Fresh configure with AUTOCONFIG OFF + Cold power-on check
     ConfigureMpr121Fresh(i2c);
-    System::Delay(35);
+    System::Delay(50);
 
-    uint8_t raw[24] = {};
-    if (MprRead(i2c, 0x04, raw, 24)) {
-        uint16_t filt[12];
-        for (int i = 0; i < 12; ++i) {
-            filt[i] = static_cast<uint16_t>((raw[i * 2] | (raw[i * 2 + 1] << 8)) & 0x03FFu);
-        }
-        uint16_t lower[10];
-        for (int i = 0; i < 10; ++i) lower[i] = filt[i];
-        std::sort(lower, lower + 10);
-        uint16_t median = lower[6]; // Upper-middle untouched pad reference
-        if (median > 60 &&
-            (static_cast<int>(median) - static_cast<int>(filt[10])) > 24 &&
-            (static_cast<int>(median) - static_cast<int>(filt[11])) > 24) {
-            return true;
+    uint16_t filt[12] = {};
+    if (ReadFilteredAll(i2c, filt)) {
+        PadCalibData cal{};
+        if (LoadPadCalib(cal)) {
+            int drop10 = static_cast<int>(cal.idle_filt[10]) - static_cast<int>(filt[10]);
+            int drop11 = static_cast<int>(cal.idle_filt[11]) - static_cast<int>(filt[11]);
+            if (drop10 >= 16 && drop11 >= 16) {
+                return true;
+            }
         }
     }
 
-    // 3. Brief 220 ms boot window for normal touch detection right after Reset release
+    // 3. Generous 550 ms boot cue window (LED pulses twice) for pressing P10 + P11 after Reset/power-on
     uint32_t start = System::GetNow();
-    while ((System::GetNow() - start) < 220u) {
-        if ((ReadTouchMask(i2c) & kCombo) == kCombo) {
+    bool any_touch_seen = false;
+    while ((System::GetNow() - start) < 550u) {
+        uint32_t elapsed = System::GetNow() - start;
+        g_hw.SetLed((elapsed < 100u) || (elapsed >= 200u && elapsed < 300u));
+        uint16_t m = ReadTouchMask(i2c);
+        if (m != 0) any_touch_seen = true;
+        if ((m & kCombo) == kCombo) {
+            g_hw.SetLed(false);
             return true;
         }
-        System::Delay(5);
+        System::Delay(8);
+    }
+    g_hw.SetLed(false);
+
+    // If no pads were touched during the window, save clean idle reference for future cold boots!
+    if (!any_touch_seen && ReadFilteredAll(i2c, filt)) {
+        SavePadCalibIfBlank(filt);
     }
 
     ResetI2c1Hardware();
@@ -529,6 +618,15 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
     I2CHandle i2c;
     InitTouchI2c(i2c);
     ConfigureMpr121Fresh(i2c);
+
+    // Restore saved idle baselines for P10/P11 if present so already-held fingers remain detected
+    PadCalibData cal{};
+    if (LoadPadCalib(cal)) {
+        MprWrite(i2c, 0x5E, 0x00);
+        MprWrite(i2c, 0x1E + 10, static_cast<uint8_t>(cal.idle_filt[10] >> 2));
+        MprWrite(i2c, 0x1E + 11, static_cast<uint8_t>(cal.idle_filt[11] >> 2));
+        MprWrite(i2c, 0x5E, 0x8C);
+    }
 
     // Initialize Touch 2 Left 3-position toggle (Switch A: D9 = Up, D8 = Down)
     Switch3 sw_a;
