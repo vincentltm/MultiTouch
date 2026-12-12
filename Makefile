@@ -33,11 +33,11 @@ voices:
 update: bootloader
 	python3 tools/sync_upstream.py
 	python3 tools/generate_voice_clips.py --missing
-	python3 tools/build_catalog.py --update --fetch-solo
+	python3 tools/build_catalog.py --update
 
 rebuild-all: bootloader voices
 	python3 tools/sync_upstream.py
-	python3 tools/build_catalog.py --all --fetch-solo
+	python3 tools/build_catalog.py --all
 
 pack:
 	python3 tools/pack_cli.py -o build/multitouch_pack.bin

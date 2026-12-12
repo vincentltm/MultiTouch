@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T04:08:46Z",
+  "generated_at": "2026-12-12T17:29:13Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -82,14 +82,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x900498E9",
       "crc32": "0xC9C78B3C",
-      "sha256": "4c24f4fdea24dff4ac3bf46eca70e231d45bfe6665f3c633bd45fb0c7974a710",
-      "solo_bin": "catalog/firmware/touchbass_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 121248,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.0.4",
-      "solo_filename": "TouchBass_1.0.4.bin",
-      "solo_url": "https://github.com/Synthux-Academy/TouchBass/releases/download/v1.0.4/TouchBass_1.0.4.bin"
+      "sha256": "4c24f4fdea24dff4ac3bf46eca70e231d45bfe6665f3c633bd45fb0c7974a710"
     },
     {
       "id": "touchstring",
@@ -120,14 +113,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x90049859",
       "crc32": "0xE657D95F",
-      "sha256": "8ea4e26b5009e6a53bc21ad5a38e826fa4ebfe51e54c5219c7df181178b89179",
-      "solo_bin": "catalog/firmware/touchstring_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 128120,
-      "solo_address": "0x08000000",
-      "solo_version": "v2.0.1",
-      "solo_filename": "TouchString_2.0.1.bin",
-      "solo_url": "https://github.com/Synthux-Academy/TouchString/releases/download/v2.0.1/TouchString_2.0.1.bin"
+      "sha256": "8ea4e26b5009e6a53bc21ad5a38e826fa4ebfe51e54c5219c7df181178b89179"
     },
     {
       "id": "audreytouch",
@@ -159,14 +145,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x9004B1F5",
       "crc32": "0x04134BF8",
-      "sha256": "fe9946c1d55d64be3fdbc17d12b8b5f4f98a71e18a4ee1bb971ef73effd4563c",
-      "solo_bin": "catalog/firmware/audreytouch_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 123180,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.1.0",
-      "solo_filename": "AudreyTouch.bin",
-      "solo_url": "https://github.com/Synthux-Academy/AudreyTouch/releases/download/v1.1.0/AudreyTouch.bin"
+      "sha256": "fe9946c1d55d64be3fdbc17d12b8b5f4f98a71e18a4ee1bb971ef73effd4563c"
     },
     {
       "id": "touchbloop",
@@ -198,14 +177,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x240006ED",
       "crc32": "0x65D36EDA",
-      "sha256": "5f5423a63222cc72c79b6900b7004f517f9c451200457c503394b4519301c1e8",
-      "solo_bin": "catalog/firmware/touchbloop_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 110096,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.0.2",
-      "solo_filename": "TouchBloop_1.0.2.bin",
-      "solo_url": "https://github.com/Synthux-Academy/TouchBloop/releases/download/v1.0.2/TouchBloop_1.0.2.bin"
+      "sha256": "5f5423a63222cc72c79b6900b7004f517f9c451200457c503394b4519301c1e8"
     },
     {
       "id": "touchfx",
@@ -235,14 +207,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x240006DD",
       "crc32": "0x4AC4F582",
-      "sha256": "5b946f4d2b41cd5a0981189a5e5f3b913d2c44f319d3e6851546308d34c3458a",
-      "solo_bin": "catalog/firmware/touchfx_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 104172,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.0.0",
-      "solo_filename": "TouchFX.bin",
-      "solo_url": "https://github.com/Synthux-Academy/TouchFX/releases/download/v1.0.0/TouchFX.bin"
+      "sha256": "5b946f4d2b41cd5a0981189a5e5f3b913d2c44f319d3e6851546308d34c3458a"
     },
     {
       "id": "clessidra",
@@ -273,14 +238,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x900492C5",
       "crc32": "0xAF68324F",
-      "sha256": "4a8543cb4b0f49f582118aed242ae8acb83818116b9328042a4547a98a8397cd",
-      "solo_bin": "catalog/firmware/clessidra_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 96864,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.3.3",
-      "solo_filename": "clessidra.bin",
-      "solo_url": "https://github.com/francesco-di-maggio/clessidra/releases/download/v0.3.3/clessidra.bin"
+      "sha256": "4a8543cb4b0f49f582118aed242ae8acb83818116b9328042a4547a98a8397cd"
     },
     {
       "id": "touchbends",
@@ -312,14 +270,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x2401CF79",
       "crc32": "0x2486CFF9",
-      "sha256": "72ece7460602e2fec613a3b6c92833375a9f18d989033d653a56ee83d27eeea5",
-      "solo_bin": "catalog/firmware/touchbends_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 129824,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.10.0",
-      "solo_filename": "touchbends.bin",
-      "solo_url": "https://github.com/vincentltm/TouchBends/releases/download/v0.10.0/touchbends.bin"
+      "sha256": "72ece7460602e2fec613a3b6c92833375a9f18d989033d653a56ee83d27eeea5"
     },
     {
       "id": "lapses",
@@ -350,14 +301,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x24008809",
       "crc32": "0x8ADFA171",
-      "sha256": "26e81769d842cab9fd6f798e8cfaac83c570e92d64fa35841d0daa49f120db43",
-      "solo_bin": "catalog/firmware/lapses_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 114476,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.1",
-      "solo_filename": "lapses.bin",
-      "solo_url": "https://github.com/Oran2009/lapses/releases/download/v0.1/lapses.bin"
+      "sha256": "26e81769d842cab9fd6f798e8cfaac83c570e92d64fa35841d0daa49f120db43"
     },
     {
       "id": "nuut",
@@ -389,14 +333,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x24009889",
       "crc32": "0xC9FE7D9B",
-      "sha256": "cd1e3af55ff859fe2dc22eaa9deb0fa667fb744dbe8e7cc98403a0054502c76b",
-      "solo_bin": "catalog/firmware/nuut_solo.bin",
-      "solo_kind": "sram",
-      "solo_size": 137360,
-      "solo_address": "0x90040000",
-      "solo_version": "v.0.3",
-      "solo_filename": "nuut.bin",
-      "solo_url": "https://github.com/elaviolet/nuut/releases/download/v.0.3/nuut.bin"
+      "sha256": "cd1e3af55ff859fe2dc22eaa9deb0fa667fb744dbe8e7cc98403a0054502c76b"
     },
     {
       "id": "glor-na-si",
@@ -428,14 +365,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x900487D1",
       "crc32": "0x3D4A1298",
-      "sha256": "5e047be8cd0c0d2d825282680cd5900843d43b6b110aab4ea085add87fa66749",
-      "solo_bin": "catalog/firmware/glor-na-si_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 125860,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.8.0",
-      "solo_filename": "GlorNaSi-v08-percussion-motion-build33.bin",
-      "solo_url": "https://github.com/squarewave-studio/glor-na-si/releases/download/v0.8.0/GlorNaSi-v08-percussion-motion-build33.bin"
+      "sha256": "5e047be8cd0c0d2d825282680cd5900843d43b6b110aab4ea085add87fa66749"
     },
     {
       "id": "touchtape",
@@ -466,14 +396,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x2400872D",
       "crc32": "0xC58B9641",
-      "sha256": "ff1f013a1711301ec50cbdea1fb6f2544ca206f94c5eb3bef8bbe2e78816cdc6",
-      "solo_bin": "catalog/firmware/touchtape_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 108804,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.9.4",
-      "solo_filename": "touch_tape_v0.9.4.bin",
-      "solo_url": "https://github.com/NikitaLoginov/touch_tape/releases/download/v0.9.4/touch_tape_v0.9.4.bin"
+      "sha256": "ff1f013a1711301ec50cbdea1fb6f2544ca206f94c5eb3bef8bbe2e78816cdc6"
     },
     {
       "id": "ceres",
@@ -504,14 +427,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x240087D1",
       "crc32": "0x98BD2375",
-      "sha256": "d5c084f700729da26a7321b76aa391918a197c59f4705f98367bb165d3669455",
-      "solo_bin": "catalog/firmware/ceres_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 101000,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.5",
-      "solo_filename": "Ceres.bin",
-      "solo_url": "https://github.com/chrisades/Ceres/releases/download/v0.5/Ceres.bin"
+      "sha256": "d5c084f700729da26a7321b76aa391918a197c59f4705f98367bb165d3669455"
     },
     {
       "id": "touch-ping",
@@ -543,14 +459,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x24008759",
       "crc32": "0xD800848F",
-      "sha256": "c6e2cddd039d3042a9fa4be2dd52078b5337e3ab7af0a0546ac00d42504ef62a",
-      "solo_bin": "catalog/firmware/touch-ping_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 101348,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.0",
-      "solo_filename": "touchping.bin",
-      "solo_url": "https://github.com/hudsonkwantes/TouchPing/releases/download/v1.0/touchping.bin"
+      "sha256": "c6e2cddd039d3042a9fa4be2dd52078b5337e3ab7af0a0546ac00d42504ef62a"
     },
     {
       "id": "degenerator",
@@ -582,14 +491,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x240083D5",
       "crc32": "0xD7769D29",
-      "sha256": "49344815e0bb58cc12894040359490b3a332036b997388d47635806fe596aef0",
-      "solo_bin": "catalog/firmware/degenerator_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 90000,
-      "solo_address": "0x08000000",
-      "solo_version": "v1.0",
-      "solo_filename": "Degenerator-1.0.bin",
-      "solo_url": "https://codeberg.org/johantv/Touch-Degenerator/raw/branch/main/Degenerator-1.0.bin"
+      "sha256": "49344815e0bb58cc12894040359490b3a332036b997388d47635806fe596aef0"
     },
     {
       "id": "terrarium",
@@ -621,14 +523,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x90047CA5",
       "crc32": "0x123FBB5E",
-      "sha256": "6dbb9b78d5d6702e03366b5cd657cde8aae7bce6ea438f333a99b8a6e5828025",
-      "solo_bin": "catalog/firmware/terrarium_solo.bin",
-      "solo_kind": "qspi",
-      "solo_size": 133912,
-      "solo_address": "0x90040000",
-      "solo_version": "release",
-      "solo_filename": "Terrarium-V1.bin",
-      "solo_url": "https://raw.githubusercontent.com/ymillion/terrarium-Touch2-Firmware/main/Terrarium-V1.bin"
+      "sha256": "6dbb9b78d5d6702e03366b5cd657cde8aae7bce6ea438f333a99b8a6e5828025"
     },
     {
       "id": "touchcreek",
@@ -660,14 +555,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x240098C1",
       "crc32": "0x03A4C0F1",
-      "sha256": "b69d490330181eb8d3eb2b6daaed876514c0a92e4c645df3ed2fc7336bb70a74",
-      "solo_bin": "catalog/firmware/touchcreek_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 128592,
-      "solo_address": "0x08000000",
-      "solo_version": "v18",
-      "solo_filename": "CreekTouch-v18-delay.bin",
-      "solo_url": "https://github.com/imagiag/TouchCreek/releases/download/v18/CreekTouch-v18-delay.bin"
+      "sha256": "b69d490330181eb8d3eb2b6daaed876514c0a92e4c645df3ed2fc7336bb70a74"
     },
     {
       "id": "touchplaited",
@@ -699,14 +587,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x9004B6FD",
       "crc32": "0xB6C35F85",
-      "sha256": "c5249e0ac389082fb2b1d8bbfb00aa83353e800d828b821da869427ae70d151d",
-      "solo_bin": "catalog/firmware/touchplaited_solo.bin",
-      "solo_kind": "qspi",
-      "solo_size": 472268,
-      "solo_address": "0x90040000",
-      "solo_version": "v1.9.0",
-      "solo_filename": "TouchPlaited.bin",
-      "solo_url": "https://github.com/jonwaterschoot/TouchPlaited/releases/download/v1.9.0/TouchPlaited.bin"
+      "sha256": "c5249e0ac389082fb2b1d8bbfb00aa83353e800d828b821da869427ae70d151d"
     },
     {
       "id": "touchpulsar",
@@ -738,14 +619,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x900498B9",
       "crc32": "0x68E36A68",
-      "sha256": "3739b6ddb3490f2248cc8a78ec831728c78fc212da385b6bede8e26a568d5c62",
-      "solo_bin": "catalog/firmware/touchpulsar_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 121248,
-      "solo_address": "0x08000000",
-      "solo_version": "v12",
-      "solo_filename": "PulsarTouch-v12-clock-delay.bin",
-      "solo_url": "https://github.com/imagiag/TouchPulsar/releases/download/v12/PulsarTouch-v12-clock-delay.bin"
+      "sha256": "3739b6ddb3490f2248cc8a78ec831728c78fc212da385b6bede8e26a568d5c62"
     },
     {
       "id": "touchspore",
@@ -776,14 +650,7 @@
       "exec_region": "RAM_D2",
       "reset_handler": "0x300132ED",
       "crc32": "0xDA9C4BE6",
-      "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9",
-      "solo_bin": "catalog/firmware/touchspore_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 128508,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.2.0",
-      "solo_filename": "touchspore-v0.2.0.bin",
-      "solo_url": "https://github.com/jonwaterschoot/TouchSpore/releases/download/v0.2.0/touchspore-v0.2.0.bin"
+      "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9"
     },
     {
       "id": "touchvink",
@@ -814,14 +681,7 @@
       "exec_region": "SRAM",
       "reset_handler": "0x24009A59",
       "crc32": "0x04CD3B32",
-      "sha256": "0e83b38127e38f7e017e5fe751b4adc052dd11d02771c7a047062a425842b767",
-      "solo_bin": "catalog/firmware/touchvink_solo.bin",
-      "solo_kind": "internal",
-      "solo_size": 127664,
-      "solo_address": "0x08000000",
-      "solo_version": "v0.2.0",
-      "solo_filename": "touchvink-v0.2.0.bin",
-      "solo_url": "https://github.com/jonwaterschoot/TouchVink/releases/download/v0.2.0/touchvink-v0.2.0.bin"
+      "sha256": "0e83b38127e38f7e017e5fe751b4adc052dd11d02771c7a047062a425842b767"
     },
     {
       "id": "tribaltouch",
@@ -852,14 +712,7 @@
       "exec_region": "QSPI",
       "reset_handler": "0x90044685",
       "crc32": "0xB5CAF898",
-      "sha256": "5d251bd76c582b3c0e8f24be77ab7924a27b580e9dbd2173e845ce34596cd195",
-      "solo_bin": "catalog/firmware/tribaltouch_solo.bin",
-      "solo_kind": "qspi",
-      "solo_size": 134488,
-      "solo_address": "0x90040000",
-      "solo_version": "release",
-      "solo_filename": "TribalTouch-Display-V1.bin",
-      "solo_url": "https://raw.githubusercontent.com/ymillion/tribaltouch-Touch2-Firmware/main/TribalTouch-Display-V1.bin"
+      "sha256": "5d251bd76c582b3c0e8f24be77ab7924a27b580e9dbd2173e845ce34596cd195"
     }
   ]
 }

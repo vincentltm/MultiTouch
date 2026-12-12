@@ -1,8 +1,8 @@
 # MultiTouch · 3-Bank Multi-Firmware Bootloader & Web Flasher for Synthux Touch II
 
-**Web Flasher & Catalog:** [vincentltm.github.io/MultiTouch](https://vincentltm.github.io/MultiTouch/)
+**Web Configurator & Asset Feed:** [vincentltm.github.io/MultiTouch](https://vincentltm.github.io/MultiTouch/) · **Community Projects:** [vincentltm.github.io/community-instruments](https://vincentltm.github.io/community-instruments/)
 
-**MultiTouch** combines a `Synthux-Academy/community-instruments` project directory (with solo author-release flashing) and an optional **MultiTouch Bootloader** (`~43 KB` in internal flash) that stores up to 30 Touch II firmwares across the **Left Switch** (`Bank A / B / C`) with spoken voice prompts — no firmware source modifications needed.
+**MultiTouch** is a standalone **MultiTouch Bootloader** (`~43 KB` in internal flash), QSPI pack builder, and public asset feed (`catalog.json`, MultiTouch-compatible `.bin`s, spoken voice `.pcm`s, and `multitouch_boot.bin`) that lets Synthux Touch II run up to 30 firmwares across the **Left Switch** (`Bank A / B / C`) with spoken voice prompts — no firmware source modifications needed.
 
 ---
 
@@ -73,17 +73,17 @@ MultiTouch keeps upstream firmware source code untouched — compatibility is pu
 * [`bootloader/`](./bootloader/) — STM32H750 C++17 `libDaisy` bootloader (`main.cpp`, `usb_dfu_qspi.cpp`, `Makefile`).
 * [`tools/instruments_manifest.json`](./tools/instruments_manifest.json) — Official Synthux + synced `community-instruments` definitions.
 * [`tools/generate_voice_clips.py`](./tools/generate_voice_clips.py) — Renders normalized 24 kHz mono `.wav` + `.pcm` voice prompts (`edge-tts` `en-US-AvaMultilingualNeural`, with `say`/`espeak-ng` fallbacks).
-* [`tools/build_catalog.py`](./tools/build_catalog.py) — Builds MultiTouch-compatible binaries (`BOOT_SRAM` / `RAM_D2` / `BOOT_QSPI`) and fetches untouched upstream author solo releases (`*_solo.bin`), writing `web/catalog/catalog.json`.
+* [`tools/build_catalog.py`](./tools/build_catalog.py) — Builds MultiTouch-compatible binaries (`BOOT_SRAM` / `RAM_D2` / `BOOT_QSPI`) into `web/catalog/firmware/` and emits `web/catalog/catalog.json` (CORS-served on Pages for `community-instruments`; pass `--fetch-solo` optionally).
 * [`tools/pack_cli.py`](./tools/pack_cli.py) — CLI 3-bank QSPI pack builder & verifier (byte-for-byte parity with `web/packer.js`).
-* [`web/`](./web/) — Integrated `community-instruments` catalog + WebDFU solo flasher + MultiTouch Bootloader configurator.
-* [`.github/workflows/build-catalog.yml`](./.github/workflows/build-catalog.yml) — Automated weekly CI sync, firmware build, and GitHub Pages deploy.
+* [`web/`](./web/) — Standalone MultiTouch Bootloader WebUSB configurator & static asset feed (`catalog/catalog.json`, `multitouch_boot.bin`, compiled binaries, and voice clips).
+* [`.github/workflows/build-catalog.yml`](./.github/workflows/build-catalog.yml) — Deploys `web/` on push and runs weekly `sync_upstream.py` + `build_catalog.py --update`.
 
 ---
 
 ## 5. Commands (`make update`, `make pack`, `make serve`)
 
 ```bash
-make update   # Rebuild bootloader, sync community-instruments, render missing voices, update changed repos + solo releases
+make update   # Rebuild bootloader, sync community-instruments, render missing voices, and rebuild changed repos
 make pack     # Pack Bank A/B/C into build/multitouch_pack.bin & verify
 make serve    # Serve web/ locally on http://localhost:8080 (open in Chrome/Edge for WebUSB)
 ```

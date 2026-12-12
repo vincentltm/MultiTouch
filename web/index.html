@@ -3,58 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Synthux Community Projects · MultiTouch Bootloader</title>
-  <meta name="description" content="Firmware for Synthux Touch: flash individual releases or switch between instruments on the device with MultiTouch Bootloader.">
+  <title>MultiTouch Bootloader · Synthux Touch II</title>
+  <meta name="description" content="3-bank multi-firmware bootloader and WebUSB pack builder for Synthux Touch II.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <header class="site-header">
     <div class="topbar">
       <a class="brand" href="https://www.synthux.academy/" target="_blank" rel="noopener noreferrer">
         <span id="wordmarkMount" aria-label="Synthux Academy">SYNTHUX</span>
-        <span class="brand-eyebrow">Community Projects</span>
+        <span class="brand-eyebrow">MultiTouch Bootloader</span>
       </a>
       <nav class="nav-actions" aria-label="Links">
-        <a class="btn-outline" href="https://github.com/Synthux-Academy/community-instruments/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Add your project</a>
+        <a class="btn-outline" href="https://vincentltm.github.io/community-instruments/" target="_blank" rel="noopener noreferrer">Community Projects ↗</a>
         <a class="btn-outline" href="https://synthux-academy.github.io/residency-2026/" target="_blank" rel="noopener noreferrer">Residency 2026 ↗</a>
         <a class="btn-outline" href="https://www.synthux.academy/firmware" target="_blank" rel="noopener noreferrer">Synthux Firmware ↗</a>
-        <a class="btn-outline" href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
-        <a class="btn-solid" href="#multitouch">MultiTouch Bootloader</a>
+        <a class="btn-solid" href="https://github.com/vincentltm/MultiTouch" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
       </nav>
     </div>
   </header>
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Click <strong>Upload to device</strong> on any card to flash the author's release, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments directly on the device.
+      Standalone configurator and WebUSB flasher for <strong>MultiTouch Bootloader</strong> (and asset feed for <a href="https://vincentltm.github.io/community-instruments/" target="_blank" rel="noopener noreferrer">Community Projects ↗</a>).
     </p>
 
     <main>
-      <h1>Community Projects</h1>
+      <h1>MultiTouch Bootloader</h1>
 
-      <!-- Filters (matching community-instruments) -->
-      <div class="filters" data-filters>
-        <div class="tabs" role="group" aria-label="Collections" id="collectionTabs"></div>
-        <div class="filter-row">
-          <input type="search" class="search" id="searchInput" placeholder="Search name, description or author" aria-label="Search projects">
-        </div>
-        <div class="pills" role="group" aria-label="Tags" id="tagPills"></div>
-        <p class="status" id="filterStatus" aria-live="polite"></p>
-      </div>
-
-      <div id="directorySections"></div>
-      <div class="no-match" id="noMatch" hidden>
-        <p>No projects match these filters.</p>
-        <button type="button" class="btn-outline" id="btnClearFilters">Clear filters</button>
-      </div>
-
-      <!-- Optional MultiTouch Bootloader -->
       <section class="panel mt-bar" id="multitouch" aria-label="MultiTouch Bootloader">
         <div class="collection-head mt-head">
           <div>
-            <h2>MultiTouch Bootloader</h2>
-            <p class="lead">Switch instruments directly on the device.</p>
+            <h2>Banks &amp; Pads</h2>
+            <p class="lead">Switch instruments directly on the device across Left Switch banks.</p>
           </div>
           <div class="mt-controls">
             <button type="button" class="btn-outline" id="btnCheckDevice">Connect</button>
@@ -96,7 +78,7 @@
         <div class="mt-pads" id="mtPads"></div>
 
         <div class="mt-foot">
-          <span id="mtTargetMsg">Click any pad to assign or clear it.</span>
+          <span>Click any pad to assign a firmware, drop a custom <code>.bin</code>, or clear it.</span>
         </div>
       </section>
     </main>
@@ -104,65 +86,43 @@
     <footer>
       <p>
         <a href="https://github.com/vincentltm/MultiTouch" target="_blank" rel="noopener noreferrer">MultiTouch on GitHub</a> ·
-        <a href="https://github.com/Synthux-Academy/community-instruments/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Add your project</a> ·
-        <a href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">community-instruments</a> ·
+        <a href="https://vincentltm.github.io/community-instruments/" target="_blank" rel="noopener noreferrer">Community Projects</a> ·
         <a href="catalog/catalog.json">catalog.json</a> ·
         <a href="multitouch_boot.bin" download="multitouch_boot.bin">multitouch_boot.bin</a>
       </p>
     </footer>
   </div>
 
-  <!-- WebUSB Flash Dialog -->
+  <!-- WebUSB Setup & Flash Dialog -->
   <dialog class="flash" id="flashDialog">
     <div class="modal">
       <div class="mhead">
-        <span id="dlgTitle">Flash Firmware</span>
+        <span>MultiTouch Bootloader Setup</span>
         <button type="button" class="btn-outline" id="dlgClose">Close</button>
       </div>
 
-      <div id="dlgMultiBody">
-        <div class="notice">
-          <p><strong>Step 1 (first time / bootloader update) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
-          <ol>
-            <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
-            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device. It will reboot straight into Update Mode.</li>
-          </ol>
-          <div class="flashgo">
-            <button type="button" id="btnFlashBoot">Install MultiTouch Bootloader</button>
-            <progress id="progBoot" max="1" value="0" hidden></progress>
-            <span class="status" id="statusBoot"></span>
-          </div>
-        </div>
-
-        <div class="notice">
-          <p><strong>Step 2 · Install Firmwares (<span id="dlgPackSize">0 MB</span>)</strong></p>
-          <ol>
-            <li>After Step 1 completes (or anytime in the voice menu via <strong>P10 + P11</strong> on <strong>RESET</strong>), click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
-          </ol>
-          <div class="flashgo">
-            <button type="button" class="primary" id="btnFlashPack">Install Firmwares</button>
-            <progress id="progPack" max="1" value="0" hidden></progress>
-            <span class="status" id="statusPack"></span>
-          </div>
+      <div class="notice">
+        <p><strong>Step 1 (first time / bootloader update) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
+        <ol>
+          <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
+          <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device. It will reboot straight into Update Mode.</li>
+        </ol>
+        <div class="flashgo">
+          <button type="button" id="btnFlashBoot">Install MultiTouch Bootloader</button>
+          <progress id="progBoot" max="1" value="0" hidden></progress>
+          <span class="status" id="statusBoot"></span>
         </div>
       </div>
 
-      <div id="dlgSoloBody" hidden>
-        <div class="notice">
-          <p id="soloHead"></p>
-          <p id="soloDesc"></p>
-          <div class="flashgo">
-            <button type="button" class="primary" id="btnFlashSolo">Connect and flash</button>
-            <progress id="progSolo" max="1" value="0" hidden></progress>
-            <span class="status" id="statusSolo"></span>
-          </div>
-        </div>
-        <div class="notice">
-          <p><strong>Using MultiTouch Bootloader?</strong></p>
-          <p>Load this instrument onto a pad in <strong>MultiTouch Bootloader</strong> below and click <strong>Install Firmwares</strong>.</p>
-          <div class="flashgo">
-            <button type="button" id="btnGoToMulti">Go to MultiTouch Bootloader</button>
-          </div>
+      <div class="notice">
+        <p><strong>Step 2 · Install Firmwares (<span id="dlgPackSize">0 MB</span>)</strong></p>
+        <ol>
+          <li>After Step 1 completes (or anytime in the voice menu via <strong>P10 + P11</strong> on <strong>RESET</strong>), click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
+        </ol>
+        <div class="flashgo">
+          <button type="button" class="primary" id="btnFlashPack">Install Firmwares</button>
+          <progress id="progPack" max="1" value="0" hidden></progress>
+          <span class="status" id="statusPack"></span>
         </div>
       </div>
     </div>
@@ -187,9 +147,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=12"></script>
-  <script src="vendor/webdfu/dfuse.js?v=12"></script>
-  <script src="packer.js?v=12"></script>
-  <script src="app.js?v=13"></script>
+  <script src="vendor/webdfu/dfu.js?v=14"></script>
+  <script src="vendor/webdfu/dfuse.js?v=14"></script>
+  <script src="packer.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

@@ -312,7 +312,7 @@ def main():
                 print(f"  WARN: could not build {slug}: {exc}")
 
         solo_path = fw_dir / f"{slug}_solo.bin"
-        if args.fetch_solo or needs_build or not solo_path.exists():
+        if args.fetch_solo:
             try:
                 solo_res = fetch_author_solo_release(inst)
                 if solo_res:

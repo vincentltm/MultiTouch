@@ -40,9 +40,9 @@ jobs:
           python3 tools/sync_upstream.py
           python3 tools/generate_voice_clips.py --missing
           if [ "${{ inputs.rebuild_all }}" = "true" ]; then
-            python3 tools/build_catalog.py --all --fetch-solo --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
+            python3 tools/build_catalog.py --all --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
           else
-            python3 tools/build_catalog.py --update --fetch-solo --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
+            python3 tools/build_catalog.py --update --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
           fi
 
       - uses: actions/upload-pages-artifact@v3
