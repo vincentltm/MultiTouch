@@ -137,7 +137,7 @@
   function renderMultiTouch() {
     const { count, totalKb } = packSummary();
     const sizeText = `${(totalKb / 1024).toFixed(1)} MB`;
-    q('#mtSummary').textContent = `${count} of 30 slots used · ${sizeText}`;
+    q('#mtSummary').textContent = `${count} instruments · ${sizeText}`;
     q('#dlgPackSize').textContent = sizeText;
     q('#btnDownloadPack').disabled = count === 0;
     q('#btnFlashMulti').disabled = count === 0;
@@ -324,7 +324,7 @@
   }
 
   function openMultiDialog() {
-    q('#dlgTitle').textContent = 'Install MultiTouch';
+    q('#dlgTitle').textContent = 'MultiTouch Bootloader';
     q('#dlgMultiBody').hidden = false;
     q('#dlgSoloBody').hidden = true;
     q('#statusBoot').textContent = '';
@@ -342,7 +342,7 @@
     q('#btnFlashSolo').disabled = isRamD2;
     if (isRamD2) {
       q('#soloDesc').innerHTML =
-        `${esc(inst.name)} needs MultiTouch's extended memory loader — add it to a pad in <strong>MultiTouch</strong> at the bottom of the page and flash from there.`;
+        `${esc(inst.name)} needs the <strong>MultiTouch Bootloader</strong> — add it to a pad at the bottom of the page and flash from there.`;
     } else {
       q('#soloDesc').innerHTML =
         `Loads <strong>${esc(inst.name)}</strong> onto your Touch 2 on its own.<br>` +
@@ -449,7 +449,7 @@
       try {
         const { fwBytes, info } = await loadAssets(inst);
         if (info.region === 'RAM_D2') {
-          throw new Error(`${inst.name} needs MultiTouch — add it to a pad below and flash from there.`);
+          throw new Error(`${inst.name} needs MultiTouch Bootloader — add it to a pad below and flash from there.`);
         }
         bar.hidden = false; bar.value = 0;
         await TMLPacker.flashDfuTarget({
