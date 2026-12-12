@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    # Check upstream community-instruments weekly on Monday at 06:00 UTC
+    # Weekly on Monday at 06:00 UTC (after community-instruments' 05:00 UTC upstream sync)
     - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
@@ -14,7 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -24,25 +24,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sync & Incrementally Update Catalog (Scheduled / Manual Only)
+      - name: Cache Shared libDaisy & DaisySP
+        id: cache-libs
+        if: github.event_name != 'push'
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/libDaisy
+            /tmp/DaisySP
+          key: daisy-libs-v1-${{ runner.os }}
+
+      - name: Install ARM Toolchain & Audio Tools
         if: github.event_name != 'push'
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi espeak-ng ffmpeg python3 python3-pip
           python3 -m pip install --quiet edge-tts || true
 
+      - name: Build Shared libDaisy & DaisySP (Cache Miss Only)
+        if: github.event_name != 'push' && steps.cache-libs.outputs.cache-hit != 'true'
+        run: |
           git clone --depth 1 --filter=blob:none --recursive --shallow-submodules --jobs 8 https://github.com/electro-smith/libDaisy.git /tmp/libDaisy
           git clone --depth 1 --filter=blob:none --recursive --shallow-submodules --jobs 8 https://github.com/electro-smith/DaisySP.git /tmp/DaisySP
           make -C /tmp/libDaisy OPT="-Os -flto" C_DEFS="-DDAISY_NO_USB_HOST" -j4
           make -C /tmp/DaisySP -j4
           make -C /tmp/DaisySP/DaisySP-LGPL -j4
 
+      - name: Sync Upstream & Update Catalog (Scheduled / Manual Only)
+        if: github.event_name != 'push'
+        run: |
           python3 tools/sync_upstream.py
           python3 tools/generate_voice_clips.py --missing
           if [ "${{ inputs.rebuild_all }}" = "true" ]; then
             python3 tools/build_catalog.py --all --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
           else
             python3 tools/build_catalog.py --update --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
+          fi
+
+      - name: Commit Updated Catalog Artifacts back to main
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/instruments_manifest.json web/catalog/
+          if ! git diff --cached --quiet; then
+            git commit -m "Weekly catalog sync and firmware update"
+            git push origin HEAD:main
           fi
 
       - uses: actions/upload-pages-artifact@v3

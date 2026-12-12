@@ -17,6 +17,7 @@ help:
 	@echo "  make serve         Serve Static Web Packer locally on http://localhost:$(PORT)"
 	@echo "  make bootloader    Compile bootloader/ -> web/multitouch_boot.bin"
 	@echo "  make voices        Regenerate all 24 kHz spoken voice clips"
+	@echo "  make voices-prompt Print ElevenLabs batch prompt for missing voice overrides"
 	@echo "  make rebuild-all   Force clean rebuild of bootloader, voices, and all catalog firmwares"
 	@echo "  make pack          Build & verify the 3-bank QSPI pack (build/multitouch_pack.bin)"
 
@@ -29,6 +30,9 @@ sync:
 
 voices:
 	python3 tools/generate_voice_clips.py
+
+voices-prompt:
+	python3 tools/import_voices.py --prompt --missing
 
 update: bootloader
 	python3 tools/sync_upstream.py
@@ -46,4 +50,4 @@ serve:
 	@echo "Serving MultiTouch Web Packer at http://localhost:$(PORT) (open in Chrome/Edge for WebUSB)"
 	python3 -m http.server $(PORT) --directory web
 
-.PHONY: help bootloader sync voices update rebuild-all pack serve
+.PHONY: help bootloader sync voices voices-prompt update rebuild-all pack serve

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-Auto-syncs `tools/instruments_manifest.json` with the live upstream
-`Synthux-Academy/community-instruments` directory on GitHub.
+Auto-syncs `tools/instruments_manifest.json` with upstream `Synthux-Academy/community-instruments`
+and the fork `vincentltm/community-instruments` (single source of truth for Official + Community entries).
 
-- Preserves the 3 official Synthux Touch 2 instruments and custom `spoken` / `build` overrides.
-- Updates descriptions, tags, authors, and repo URLs if changed upstream.
-- Automatically detects the Makefile / prebuilt-binary build strategy for any newly added
-  `platform: "touch"` community instrument!
+- Preserves existing `spoken` / `build` overrides in `tools/instruments_manifest.json`.
+- Updates descriptions, tags, authors, platform, and repo URLs if changed upstream.
+- Automatically detects the Makefile / prebuilt-binary build strategy for newly added Touch II projects.
 """
 import argparse
 import json
@@ -14,8 +13,10 @@ import re
 import urllib.request
 from pathlib import Path
 
-UPSTREAM_API = "https://api.github.com/repos/Synthux-Academy/community-instruments/contents/projects"
-COLLECTIONS_RAW = "https://raw.githubusercontent.com/Synthux-Academy/community-instruments/main/collections.json"
+DEFAULT_REPOS = [
+    "Synthux-Academy/community-instruments",
+    "vincentltm/community-instruments",
+]
 
 
 def fetch_json(url: str):
@@ -28,7 +29,6 @@ def fetch_json(url: str):
 
 
 def humanize_spoken(name: str) -> str:
-    # Split CamelCase ("TouchBass" -> "Touch Bass") for clearer TTS pronunciation
     s = re.sub(r"([a-z])([A-Z])", r"\1 \2", name)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -55,7 +55,6 @@ def auto_detect_build_config(repo_url: str) -> dict:
         print(f"  WARN: could not inspect {repo_url} tree ({exc}); defaulting to root make_sram")
         return {"kind": "make_sram", "subdir": "."}
 
-    # Check common Makefile locations
     for candidate in ["Makefile", "firmware/Makefile", "daisy/Makefile", "touch/Makefile"]:
         if candidate in paths:
             sub = "." if candidate == "Makefile" else candidate.rsplit("/", 1)[0]
@@ -65,7 +64,6 @@ def auto_detect_build_config(repo_url: str) -> dict:
     if any_mk:
         return {"kind": "make_sram", "subdir": any_mk[0].rsplit("/", 1)[0]}
 
-    # Binary-only repo fallback: look for top-level .bin (excluding bootloader)
     bins = [p for p in paths if p.endswith(".bin") and "bootloader" not in p.lower()]
     if bins and "github.com/" in repo_url:
         owner_repo = repo_url.split("github.com/", 1)[1]
@@ -78,41 +76,41 @@ def auto_detect_build_config(repo_url: str) -> dict:
     return {"kind": "make_sram", "subdir": "."}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--manifest", default="tools/instruments_manifest.json")
-    ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
-
-    root = Path(__file__).resolve().parent.parent
-    manifest_path = root / args.manifest
-    manifest = json.loads(manifest_path.read_text())
-
-    by_id = {inst["id"]: inst for inst in manifest["instruments"]}
-    official_order = [inst["id"] for inst in manifest["instruments"] if inst.get("collection") == "official"]
-
-    print(f"Checking upstream collections: {COLLECTIONS_RAW}")
-    residency_order = []
+def sync_from_repo(repo_slug: str, by_id: dict, official_order: list, residency_order: list, stats: dict):
+    cols_url = f"https://raw.githubusercontent.com/{repo_slug}/main/collections.json"
+    proj_api = f"https://api.github.com/repos/{repo_slug}/contents/projects"
+    print(f"Checking {repo_slug}...")
     try:
-        cols_doc = fetch_json(COLLECTIONS_RAW)
+        cols_doc = fetch_json(cols_url)
         for col in cols_doc.get("collections", []):
-            if "residency" in col.get("id", "").lower():
-                residency_order.extend(col.get("projects", []))
+            cid = col.get("id", "").lower()
+            if cid == "official":
+                for pid in col.get("projects", []):
+                    if pid not in official_order:
+                        official_order.append(pid)
+            elif "residency" in cid:
+                for pid in col.get("projects", []):
+                    if pid not in residency_order:
+                        residency_order.append(pid)
     except Exception as exc:
-        print(f"  WARN: could not fetch collections.json ({exc})")
+        print(f"  WARN: could not fetch collections.json from {repo_slug} ({exc})")
+
     residency_set = set(residency_order)
+    official_set = set(official_order)
 
-    print(f"Checking upstream directory: {UPSTREAM_API}")
-    listing = fetch_json(UPSTREAM_API)
+    listing = fetch_json(proj_api)
     json_files = [item for item in listing if item.get("name", "").endswith(".json")]
-
-    added, updated, unchanged = [], [], 0
 
     for item in sorted(json_files, key=lambda x: x["name"]):
         proj = fetch_json(item["download_url"])
         pid = proj["id"]
         platform = proj.get("platform", "touch")
-        target_col = "residency" if pid in residency_set else "community"
+        if pid in official_set:
+            target_col = "official"
+        elif pid in residency_set:
+            target_col = "residency"
+        else:
+            target_col = "community"
 
         if pid in by_id:
             cur = by_id[pid]
@@ -123,19 +121,24 @@ def main():
             if cur.get("collection") != "official" and cur.get("collection") != target_col:
                 cur["collection"] = target_col
                 changed = True
-            for field in ("description", "repo", "tags"):
+            for field in ("description", "repo"):
                 if proj.get(field) and cur.get(field) != proj.get(field):
                     cur[field] = proj[field]
                     changed = True
             if proj.get("author") and cur.get("author") != proj["author"]:
                 cur["author"] = proj["author"]
                 changed = True
+            # Keep richer existing tags (e.g. "bass", "strings") unless missing upstream/local
+            if proj.get("tags") and not cur.get("tags"):
+                cur["tags"] = proj["tags"]
+                changed = True
             if changed:
-                updated.append(pid)
+                if pid not in stats["updated"]:
+                    stats["updated"].append(pid)
             else:
-                unchanged += 1
+                stats["seen_unchanged"].add(pid)
         else:
-            print(f"  + New upstream instrument discovered: {pid} ({proj['name']}, platform={platform})")
+            print(f"  + New project discovered ({repo_slug}): {pid} ({proj['name']}, platform={platform})")
             build_cfg = auto_detect_build_config(proj["repo"]) if platform == "touch" else {"kind": "external_platform"}
             by_id[pid] = {
                 "id": pid,
@@ -149,19 +152,42 @@ def main():
                 "tags": proj.get("tags", []),
                 "build": build_cfg,
             }
-            added.append(pid)
+            stats["added"].append(pid)
 
-    # Order: Official (Bank A), Residency in collections.json order (Bank B), Community sorted by id (Bank C)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", default="tools/instruments_manifest.json")
+    ap.add_argument("--repos", default=",".join(DEFAULT_REPOS), help="Comma-separated owner/repo sources")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    root = Path(__file__).resolve().parent.parent
+    manifest_path = root / args.manifest
+    manifest = json.loads(manifest_path.read_text())
+
+    by_id = {inst["id"]: inst for inst in manifest["instruments"]}
+    official_order = [inst["id"] for inst in manifest["instruments"] if inst.get("collection") == "official"]
+    residency_order = []
+    stats = {"added": [], "updated": [], "seen_unchanged": set()}
+
+    for repo_slug in [r.strip() for r in args.repos.split(",") if r.strip()]:
+        try:
+            sync_from_repo(repo_slug, by_id, official_order, residency_order, stats)
+        except Exception as exc:
+            print(f"  WARN: sync failed for {repo_slug}: {exc}")
+
     community_ids = sorted(k for k, v in by_id.items() if v.get("collection") == "community")
     res_present = [k for k in residency_order if k in by_id and by_id[k].get("collection") == "residency"]
     res_extra = sorted(k for k, v in by_id.items() if v.get("collection") == "residency" and k not in res_present)
-    ordered_ids = official_order + res_present + res_extra + community_ids
+    ordered_ids = [k for k in official_order if k in by_id] + res_present + res_extra + community_ids
     if [inst["id"] for inst in manifest["instruments"]] != ordered_ids:
-        updated.append("_order")
+        stats["updated"].append("_order")
     manifest["instruments"] = [by_id[k] for k in ordered_ids]
 
-    print(f"Sync summary: +{len(added)} added {added or ''}, ~{len(updated)} updated {updated or ''}, ={unchanged} unchanged.")
-    if not args.dry_run and (added or updated):
+    unchanged = len(stats["seen_unchanged"] - set(stats["updated"]) - set(stats["added"]))
+    print(f"Sync summary: +{len(stats['added'])} added {stats['added'] or ''}, ~{len(stats['updated'])} updated {stats['updated'] or ''}, ={unchanged} unchanged.")
+    if not args.dry_run and (stats["added"] or stats["updated"]):
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
         print(f"Updated {manifest_path}")
 

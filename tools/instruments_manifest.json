@@ -38,7 +38,8 @@
       "build": {
         "kind": "make_qspi",
         "subdir": "."
-      }
+      },
+      "platform": "touch"
     },
     {
       "id": "touchstring",
@@ -58,7 +59,8 @@
       "build": {
         "kind": "make_qspi",
         "subdir": "."
-      }
+      },
+      "platform": "touch"
     },
     {
       "id": "audreytouch",
@@ -79,7 +81,8 @@
       "build": {
         "kind": "make_qspi",
         "subdir": "."
-      }
+      },
+      "platform": "touch"
     },
     {
       "id": "touchbloop",
