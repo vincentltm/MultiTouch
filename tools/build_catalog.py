@@ -261,12 +261,13 @@ def main():
                         inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path, target_sha=remote_sha
                     )
                 bin_path.write_bytes(data)
-                if b.get("solo_boot_none"):
+                if b["kind"] != "prebuilt_qspi" and slug != "touchplaited":
                     solo_data = compile_repo(
                         inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path,
                         target_sha=remote_sha, app_type_override="BOOT_NONE",
                     )
-                    (fw_dir / f"{slug}_solo.bin").write_bytes(solo_data)
+                    if len(solo_data) <= 131072:
+                        (fw_dir / f"{slug}_solo.bin").write_bytes(solo_data)
                 build_state[slug] = {"commit_sha": remote_sha, "built_at": now_iso}
             except Exception as exc:
                 print(f"  WARN: could not build {slug}: {exc}")

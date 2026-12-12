@@ -356,11 +356,13 @@
     q('#btnFlashSolo').disabled = false;
     const repoLink = `<a href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">GitHub &amp; manual ↗</a>`;
     if (inst.solo_bin) {
+      q('#soloHead').innerHTML = `<strong>Single instrument · Daisy Web DFU</strong>`;
       q('#soloDesc').innerHTML =
-        `Flashes <strong>${esc(inst.name)}</strong> to internal flash. Hold <strong>BOOT</strong> on the Daisy Seed, tap <strong>RESET</strong>, release <strong>BOOT</strong>, then click <strong>Connect and flash</strong>. <em>(Replaces any installed bootloader.)</em> · ${repoLink}`;
+        `Hold <strong>BOOT</strong>, tap <strong>RESET</strong>, release <strong>BOOT</strong>, then click <strong>Connect and flash</strong>. <em>(Flashes internal flash; replaces MultiTouch Bootloader if installed.)</em> · ${repoLink}`;
     } else {
+      q('#soloHead').innerHTML = `<strong>Single instrument · Daisy QSPI Bootloader</strong>`;
       q('#soloDesc').innerHTML =
-        `Flashes <strong>${esc(inst.name)}</strong> on its own via the standard Daisy Bootloader. Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>. · ${repoLink}`;
+        `Over 128 KB — needs Daisy Bootloader (tap <strong>RESET</strong>, press <strong>BOOT</strong> while LED pulses), or use <strong>MultiTouch Bootloader</strong> below. · ${repoLink}`;
     }
     q('#flashDialog').showModal();
   }

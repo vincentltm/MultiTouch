@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +25,7 @@
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Click <strong>Upload to device</strong> on any card, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments on the device.
+      Click <strong>Upload to device</strong> on any card to flash it like the Daisy Web Flasher, or use <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> below to switch instruments on the device.
     </p>
 
     <main>
@@ -65,15 +65,15 @@
         <div class="mt-manual" aria-label="Controls">
           <div class="mt-step">
             <h3>Setup</h3>
-            <p>Click <strong>Install Bootloader</strong> (<strong>BOOT + RESET</strong>), then <strong>Install Firmwares</strong>.</p>
+            <p>Click <strong>Install Bootloader</strong> (using <strong>BOOT + RESET</strong>), then click <strong>Install Firmwares</strong>. After that, normal power-ups boot your last instrument.</p>
           </div>
           <div class="mt-step">
             <h3>Controls</h3>
-            <p>Hold <strong>P10 + P11</strong> on <strong>RESET</strong> (within 1s) · <strong>Left Switch</strong> picks Bank A/B/C · Tap <strong>P00–P09</strong> to preview · <strong>P11</strong> boots.</p>
+            <p>Hold <strong>P10 + P11</strong> on <strong>RESET</strong> (or within 1s while the LED pulses) for the voice menu. Use the <strong>Left Switch</strong> for Bank A/B/C, tap <strong>P00–P09</strong> to hear names, and tap <strong>P11</strong> to boot.</p>
           </div>
           <div class="mt-step">
             <h3>Updates</h3>
-            <p>In the voice menu with USB connected, click <strong>Connect</strong> or <strong>Install Firmwares</strong>.</p>
+            <p>Plug in USB while in the voice menu and click <strong>Connect</strong> to check installed versions, or <strong>Install Firmwares</strong> to upload changes.</p>
           </div>
         </div>
 
@@ -146,7 +146,7 @@
 
       <div id="dlgSoloBody" hidden>
         <div class="notice">
-          <p><strong>Single instrument · Standard Daisy Bootloader</strong></p>
+          <p id="soloHead"></p>
           <p id="soloDesc"></p>
           <div class="flashgo">
             <button type="button" class="primary" id="btnFlashSolo">Connect and flash</button>
@@ -155,8 +155,8 @@
           </div>
         </div>
         <div class="notice">
-          <p><strong>Already using MultiTouch Bootloader?</strong></p>
-          <p>Don't use single upload if MultiTouch Bootloader is installed — scroll to <strong>MultiTouch Bootloader</strong> below, click any pad to assign this instrument, and click <strong>Install Firmwares</strong>.</p>
+          <p><strong>Using MultiTouch Bootloader?</strong></p>
+          <p>Load this instrument onto a pad in <strong>MultiTouch Bootloader</strong> below and click <strong>Install Firmwares</strong>.</p>
           <div class="flashgo">
             <button type="button" id="btnGoToMulti">Go to MultiTouch Bootloader</button>
           </div>
@@ -184,9 +184,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=7"></script>
-  <script src="vendor/webdfu/dfuse.js?v=7"></script>
-  <script src="packer.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="vendor/webdfu/dfu.js?v=8"></script>
+  <script src="vendor/webdfu/dfuse.js?v=8"></script>
+  <script src="packer.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
