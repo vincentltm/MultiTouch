@@ -12,9 +12,9 @@
   const PAD_FILL_ORDER = [3, 4, 5, 6, 7, 8, 9, 0, 1, 2];
 
   const COLLECTIONS = [
-    { id: 'official',  title: 'Official Synthux', lead: 'Official Synthux Academy instruments for Simple Touch 2.' },
-    { id: 'residency', title: 'Residency 2026',   lead: 'Eight Simple Touch 2 firmwares from Cohort #02 of the Synthux Residency.', link: { label: 'Residency 2026 showcase ↗', url: 'https://synthux-academy.github.io/residency-2026/' } },
-    { id: 'community', title: 'Community',        lead: 'Independent Touch 2 instruments built by the Synthux community.' },
+    { id: 'official',  title: 'Official Synthux', lead: 'Official Synthux Academy instruments for Synthux Touch II.' },
+    { id: 'residency', title: 'Residency 2026',   lead: 'Eight Synthux Touch II firmwares from Cohort #02 of the Synthux Residency.', link: { label: 'Residency 2026 showcase ↗', url: 'https://synthux-academy.github.io/residency-2026/' } },
+    { id: 'community', title: 'Community',        lead: 'Independent Synthux Touch II instruments built by the Synthux community.' },
   ];
 
   const TAG_LABELS = { fx: 'FX', midi: 'MIDI' };
@@ -426,7 +426,7 @@
       barWrap.hidden = false;
       barWrap.className = 'mt-device-bar';
       st.className = 'status';
-      st.textContent = 'Connecting to Touch 2…';
+      st.textContent = 'Connecting to Touch II…';
       try {
         const info = await TMLPacker.readDeviceInfo({ onStep: (t) => { st.textContent = t; } });
         if (!info.isMultiTouch) {
@@ -488,7 +488,7 @@
           barWrap.hidden = true;
         } else {
           barWrap.className = 'mt-device-bar err';
-          st.textContent = err.message || 'Could not read Touch 2.';
+          st.textContent = err.message || 'Could not read Touch II.';
         }
       }
     };
@@ -508,7 +508,7 @@
       const buf = await f.arrayBuffer();
       const info = TMLPacker.classifyFirmware(buf);
       if (info.kind !== 'sram' && info.kind !== 'qspi') {
-        q('#padDlgStatus').textContent = `${f.name} is not a valid Touch 2 boot firmware.`;
+        q('#padDlgStatus').textContent = `${f.name} is not a valid Touch II boot firmware.`;
         return;
       }
       const name = f.name.replace(/\.bin$/i, '').slice(0, 31);
@@ -553,7 +553,7 @@
         });
         if (container) container.className = 'mt-device-bar ok';
         st.className = 'status ok';
-        st.textContent = 'Firmwares installed. Touch 2 is rebooting.';
+        st.textContent = 'Firmwares installed. Touch II is rebooting.';
       } catch (err) {
         if (err?.name === 'NotFoundError') {
           if (container) container.hidden = true;
@@ -583,7 +583,7 @@
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
         st.className = 'status ok';
-        st.textContent = 'MultiTouch Bootloader installed. If Touch 2 already had firmwares loaded, tap RESET + P10/P11 (within 1s) for the voice menu, then click Install Firmwares below.';
+        st.textContent = 'MultiTouch Bootloader installed. If Touch II already had firmwares loaded, tap RESET + P10/P11 (within 1s) for the voice menu, then click Install Firmwares below.';
       } catch (err) {
         if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
       } finally { bar.hidden = true; }
