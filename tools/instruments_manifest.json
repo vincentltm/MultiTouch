@@ -3,9 +3,9 @@
   "prompts": {
     "menu": "Select instrument",
     "dfu": "Update mode",
-    "bank1": "Bank 1, Official",
-    "bank2": "Bank 2, Community",
-    "bank3": "Bank 3, Residency"
+    "bank1": "Bank one, Official",
+    "bank2": "Bank two, Community",
+    "bank3": "Bank three, Residency"
   },
   "default_ten": [
     "touchbass",
@@ -23,7 +23,7 @@
     {
       "id": "touchbass",
       "name": "TouchBass",
-      "spoken": "Touch Bass",
+      "spoken": "Touch Base",
       "collection": "official",
       "author": {
         "name": "Synthux Academy",
@@ -147,7 +147,7 @@
     {
       "id": "touchplaited",
       "name": "TouchPlaited",
-      "spoken": "Touch Plaited",
+      "spoken": "Touch Plated",
       "collection": "community",
       "author": {
         "name": "Jon Waterschoot",
@@ -252,7 +252,7 @@
     {
       "id": "clessidra",
       "name": "Clessidra",
-      "spoken": "Clessidra",
+      "spoken": "Cleh-see-dra",
       "collection": "residency",
       "author": {
         "name": "Francesco Di Maggio",
@@ -314,7 +314,7 @@
     {
       "id": "nuut",
       "name": "Nuut",
-      "spoken": "Nuut",
+      "spoken": "Noot",
       "collection": "residency",
       "author": {
         "name": "Daniela Bevilacqua (Elaviolet)",
@@ -335,7 +335,7 @@
     {
       "id": "glor-na-si",
       "name": "Glór na Sí",
-      "spoken": "Glor na Shee",
+      "spoken": "Glore na Shee",
       "collection": "residency",
       "author": {
         "name": "Joe Holland (SquareWave Studio)",
