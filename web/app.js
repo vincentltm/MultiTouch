@@ -136,8 +136,9 @@
 
   function renderMultiTouch() {
     const { count, totalKb } = packSummary();
-    q('#mtSummary').textContent = `${count}/30 slots · ${totalKb} KB / 7232 KB QSPI`;
-    q('#dlgPackSize').textContent = `${totalKb} KB`;
+    const sizeText = `${(totalKb / 1024).toFixed(1)} MB`;
+    q('#mtSummary').textContent = `${count} of 30 slots used · ${sizeText}`;
+    q('#dlgPackSize').textContent = sizeText;
     q('#btnDownloadPack').disabled = count === 0;
     q('#btnFlashMulti').disabled = count === 0;
 
@@ -201,7 +202,7 @@
 
     q('#mtPads').replaceChildren(rowTop, rowMid, rowBot);
 
-    q('#mtTargetMsg').innerHTML = `Selected pad: <strong>Bank ${state.currentBank + 1} · P0${state.selectedPad}</strong> (click <strong>+ P0${state.selectedPad}</strong> on any card above to assign)`;
+    q('#mtTargetMsg').innerHTML = `Selected pad: <strong>Bank ${state.currentBank + 1} · P0${state.selectedPad}</strong> — click <strong>+ P0${state.selectedPad}</strong> on any card above`;
   }
 
   function matches(inst, override = {}) {
@@ -323,7 +324,7 @@
   }
 
   function openMultiDialog() {
-    q('#dlgTitle').textContent = 'Flash MultiTouch Pack';
+    q('#dlgTitle').textContent = 'Install MultiTouch';
     q('#dlgMultiBody').hidden = false;
     q('#dlgSoloBody').hidden = true;
     q('#statusBoot').textContent = '';
@@ -334,18 +335,18 @@
   async function openSoloDialog(inst) {
     state.soloInst = inst;
     const isRamD2 = inst.exec_region === 'RAM_D2';
-    q('#dlgTitle').textContent = `Flash · ${inst.name}`;
+    q('#dlgTitle').textContent = `Flash ${inst.name}`;
     q('#dlgMultiBody').hidden = true;
     q('#dlgSoloBody').hidden = false;
     q('#statusSolo').textContent = '';
     q('#btnFlashSolo').disabled = isRamD2;
     if (isRamD2) {
       q('#soloDesc').innerHTML =
-        `This build links code in <code>RAM_D2</code> (${Math.round((inst.firmware_size || 0) / 1024)} KB) because it exceeds Daisy's default SRAM bootloader window. Add it to a pad in <strong>MultiTouch</strong> at the bottom of the page and flash via MultiTouch instead.`;
+        `${esc(inst.name)} needs MultiTouch's extended memory loader — add it to a pad in <strong>MultiTouch</strong> at the bottom of the page and flash from there.`;
     } else {
       q('#soloDesc').innerHTML =
-        `Flashes <code>${esc(inst.name)}</code> (${Math.round((inst.firmware_size || 0) / 1024)} KB, <code>${esc(inst.exec_region)}</code>) as a standalone firmware to <code>0x90040000</code>.<br>` +
-        `Put Daisy Seed in <strong>Daisy Bootloader</strong> mode (tap <strong>RESET</strong>, then press <strong>BOOT</strong> while the LED pulses), then click <strong>Connect and flash</strong>.`;
+        `Loads <strong>${esc(inst.name)}</strong> onto your Touch 2 on its own.<br>` +
+        `Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>.`;
     }
     q('#flashDialog').showModal();
   }
@@ -414,7 +415,7 @@
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
         st.className = 'status ok';
-        st.textContent = 'Bootloader installed. Device is rebooting into Update Mode — proceed to Step 2.';
+        st.textContent = 'Bootloader installed. Wait a moment for Update Mode, then continue to Step 2.';
       } catch (err) {
         if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
       } finally { bar.hidden = true; }
@@ -448,7 +449,7 @@
       try {
         const { fwBytes, info } = await loadAssets(inst);
         if (info.region === 'RAM_D2') {
-          throw new Error('This build uses RAM_D2 for ReverbSc — assign it to a pad and flash via MultiTouch.');
+          throw new Error(`${inst.name} needs MultiTouch — add it to a pad below and flash from there.`);
         }
         bar.hidden = false; bar.value = 0;
         await TMLPacker.flashDfuTarget({
