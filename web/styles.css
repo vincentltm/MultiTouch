@@ -147,6 +147,14 @@ dialog.flash .status { flex: 1 1 100%; font-size: 13.5px; }
 dialog.flash .status.ok { color: var(--ok); font-weight: 700; }
 dialog.flash .status.err { color: var(--warn); }
 
+.pad-picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pad-picker-group { margin-top: 12px; }
+.pad-picker-group h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pad-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pad-choice { padding: 9px 12px; text-align: left; font: 600 13px/1.25 var(--font-body); color: var(--text); background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all .15s ease; }
+.pad-choice:hover { border-color: var(--cream); color: var(--cream); }
+.pad-choice.active { background: var(--cream); border-color: var(--cream); color: var(--dark-text); }
+
 .no-match { margin: 0 0 24px; padding: 24px 20px; color: var(--soft); background: var(--panel); border-radius: 10px; }
 footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
 

@@ -55,6 +55,7 @@
             <p class="lead">Switch between Touch 2 instruments across Switch A's three banks directly on the device, without needing to flash a new one.</p>
           </div>
           <div class="mt-controls">
+            <button type="button" class="btn-outline" id="btnClearAll">Clear All</button>
             <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
             <button type="button" class="btn-solid" id="btnFlashMulti">Install Bootloader</button>
@@ -68,7 +69,7 @@
           </div>
           <div class="mt-step">
             <h3>2. Switch instruments</h3>
-            <p>Hold the top corners (<strong>P10 + P11</strong>) while tapping <strong>RESET</strong> or plugging in USB to hear the menu. Flip <strong>Switch A</strong> to choose a bank (Up = Official, Center = Community, Down = Residency), tap <strong>P00–P09</strong> to hear each name, and tap <strong>P11</strong> (or keep holding a pad) to load it.</p>
+            <p>Hold the top corners (<strong>P10 + P11</strong>) while tapping <strong>RESET</strong> or plugging in USB to hear the menu. Flip <strong>Switch A</strong> to choose a bank (Up = Bank A, Center = Bank B, Down = Bank C), tap <strong>P00–P09</strong> to hear each name, and tap <strong>P11</strong> (or keep holding a pad) to load it.</p>
           </div>
           <div class="mt-step">
             <h3>3. Update anytime</h3>
@@ -84,11 +85,7 @@
         <div class="mt-pads" id="mtPads"></div>
 
         <div class="mt-foot">
-          <span id="mtTargetMsg">Selected pad: Bank 1 · P03 — click + P03 on any card above</span>
-          <label>
-            Load custom .bin into selected pad
-            <input type="file" id="inputCustomBin" accept=".bin,application/octet-stream" hidden>
-          </label>
+          <span id="mtTargetMsg">Click any pad above to choose an instrument or clear it (no firmware).</span>
         </div>
       </section>
     </main>
@@ -148,6 +145,25 @@
           </div>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Pad Instrument Picker Dialog -->
+  <dialog class="flash" id="padDialog">
+    <div class="modal">
+      <div class="mhead">
+        <span id="padDlgTitle">Choose instrument</span>
+        <button type="button" class="btn-outline" id="padDlgClose">Close</button>
+      </div>
+      <div class="pad-picker-actions">
+        <button type="button" class="btn-outline" id="btnPadClear">No firmware (empty)</button>
+        <label class="btn-outline">
+          Load custom .bin
+          <input type="file" id="inputCustomBin" accept=".bin,application/octet-stream" hidden>
+        </label>
+        <span class="status" id="padDlgStatus"></span>
+      </div>
+      <div id="padPickerList"></div>
     </div>
   </dialog>
 

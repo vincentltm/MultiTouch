@@ -3,9 +3,9 @@
   'use strict';
 
   const BANKS = [
-    { idx: 0, label: 'Bank 1: Official (Up)' },
-    { idx: 1, label: 'Bank 2: Community (Center)' },
-    { idx: 2, label: 'Bank 3: Residency (Down)' },
+    { idx: 0, letter: 'A', label: 'Bank A · Official (Up)' },
+    { idx: 1, letter: 'B', label: 'Bank B · Community (Center)' },
+    { idx: 2, letter: 'C', label: 'Bank C · Residency (Down)' },
   ];
 
   // Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01/RST second-last, P02)
@@ -37,12 +37,12 @@
     tags: new Set(),
     search: '',
     soloInst: null,
+    pickerSlot: 3,
   };
 
   const q = (sel) => document.querySelector(sel);
   const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const gSlot = (b = state.currentBank, p = state.selectedPad) => b * TMLPacker.PADS_PER_BANK + p;
-  const padCode = (s) => `B${Math.floor(s / 10) + 1}·P0${s % 10}`;
 
   const fetchBuf = async (url) => {
     const r = await fetch(url);
@@ -164,13 +164,13 @@
       const idx = gSlot(state.currentBank, pad);
       const s = state.slots[idx];
       const div = document.createElement('div');
-      div.className = `mt-pad${state.selectedPad === pad ? ' selected' : ''}${s ? '' : ' empty'}`;
+      div.className = `mt-pad${s ? '' : ' empty'}`;
       div.tabIndex = 0;
       div.setAttribute('role', 'button');
       div.innerHTML = `
         <div class="mt-pad-top">
           <span>P0${pad} · ${PAD_LABELS[pad]}${state.defaultSlot === idx && s ? ' · DEF' : ''}</span>
-          ${s ? `<button type="button" class="mt-pad-clear" title="Clear pad">×</button>` : ''}
+          ${s ? `<button type="button" class="mt-pad-clear" title="Clear pad (no firmware)">×</button>` : ''}
         </div>
         <div class="mt-pad-name">${s ? esc(s.name) : 'Empty'}</div>
       `;
@@ -178,12 +178,10 @@
         if (e.target.closest('.mt-pad-clear')) {
           e.stopPropagation();
           state.slots[idx] = null;
-          renderAll();
+          renderMultiTouch();
           return;
         }
-        state.selectedPad = pad;
-        renderMultiTouch();
-        renderDirectory();
+        openPadDialog(state.currentBank, pad);
       };
       return div;
     };
@@ -201,8 +199,6 @@
     [8, 9].forEach(p => rowBot.append(makePadEl(p)));
 
     q('#mtPads').replaceChildren(rowTop, rowMid, rowBot);
-
-    q('#mtTargetMsg').innerHTML = `Selected pad: <strong>Bank ${state.currentBank + 1} · P0${state.selectedPad}</strong> — click <strong>+ P0${state.selectedPad}</strong> on any card above`;
   }
 
   function matches(inst, override = {}) {
@@ -262,8 +258,6 @@
   function makeCard(inst) {
     const li = document.createElement('li');
     li.className = 'card';
-    const assigned = state.slots.findIndex(s => s && s.id === inst.id);
-    const target = `P0${state.selectedPad}`;
     const authorHtml = inst.author?.url
       ? `<a href="${esc(inst.author.url)}" target="_blank" rel="noopener noreferrer">${esc(inst.author.name)}</a>`
       : esc(inst.author?.name || '');
@@ -275,11 +269,9 @@
       <ul class="tags">${(inst.tags || []).map(t => `<li>${esc(tagLabel(t))}</li>`).join('')}</ul>
       <div class="flash-row">
         <button type="button" class="btn-outline btn-flash btn-solo">Flash</button>
-        <button type="button" class="btn-outline btn-flash btn-add">${assigned >= 0 ? `On ${padCode(assigned)}` : `+ ${target}`}</button>
       </div>
     `;
     li.querySelector('.btn-solo').onclick = () => openSoloDialog(inst);
-    li.querySelector('.btn-add').onclick = () => assignToSlot(gSlot(), inst, true);
     return li;
   }
 
@@ -351,6 +343,40 @@
     q('#flashDialog').showModal();
   }
 
+  function openPadDialog(bankIdx, pad) {
+    if (!state.catalog) return;
+    state.pickerSlot = gSlot(bankIdx, pad);
+    const current = state.slots[state.pickerSlot];
+    q('#padDlgTitle').textContent = `Bank ${BANKS[bankIdx].letter} · P0${pad} (${PAD_LABELS[pad]})`;
+    q('#padDlgStatus').textContent = '';
+
+    const wrap = q('#padPickerList');
+    wrap.replaceChildren();
+    for (const col of COLLECTIONS) {
+      const items = state.catalog.instruments.filter(i => i.firmware_ready && i.collection === col.id);
+      if (!items.length) continue;
+      const group = document.createElement('div');
+      group.className = 'pad-picker-group';
+      group.innerHTML = `<h4>${esc(col.title)}</h4><div class="pad-picker-grid"></div>`;
+      const grid = group.querySelector('.pad-picker-grid');
+      for (const inst of items) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pad-choice${current?.id === inst.id ? ' active' : ''}`;
+        btn.textContent = inst.name;
+        btn.onclick = async () => {
+          btn.disabled = true;
+          await assignToSlot(state.pickerSlot, inst, false);
+          renderMultiTouch();
+          q('#padDialog').close();
+        };
+        grid.append(btn);
+      }
+      wrap.append(group);
+    }
+    q('#padDialog').showModal();
+  }
+
   function wireEvents() {
     q('#searchInput').oninput = (e) => {
       state.search = e.target.value.trim();
@@ -363,7 +389,18 @@
       q('#searchInput').value = '';
       renderAll();
     };
+    q('#btnClearAll').onclick = () => {
+      state.slots.fill(null);
+      renderMultiTouch();
+    };
     q('#btnResetDefault').onclick = () => loadDefaultBanks();
+
+    q('#padDlgClose').onclick = () => q('#padDialog').close();
+    q('#btnPadClear').onclick = () => {
+      state.slots[state.pickerSlot] = null;
+      renderMultiTouch();
+      q('#padDialog').close();
+    };
 
     q('#inputCustomBin').onchange = async (e) => {
       const f = e.target.files[0];
@@ -372,12 +409,12 @@
       const buf = await f.arrayBuffer();
       const info = TMLPacker.classifyFirmware(buf);
       if (info.kind !== 'sram' && info.kind !== 'qspi') {
-        q('#mtTargetMsg').textContent = `${f.name} must be compiled with APP_TYPE=BOOT_SRAM or BOOT_QSPI.`;
+        q('#padDlgStatus').textContent = `${f.name} is not a valid Touch 2 boot firmware.`;
         return;
       }
       const name = f.name.replace(/\.bin$/i, '').slice(0, 31);
-      state.slots[gSlot()] = {
-        id: name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 23) || `slot${gSlot()}`,
+      state.slots[state.pickerSlot] = {
+        id: name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 23) || `slot${state.pickerSlot}`,
         name,
         mode: info.kind,
         region: info.region,
@@ -385,7 +422,8 @@
         fwSize: buf.byteLength,
         voicePcm: null,
       };
-      renderAll();
+      renderMultiTouch();
+      q('#padDialog').close();
     };
 
     q('#btnDownloadPack').onclick = () => {

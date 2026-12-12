@@ -3,9 +3,9 @@
   "prompts": {
     "menu": "Select instrument",
     "dfu": "Update mode",
-    "bank1": "Bank one, Official",
-    "bank2": "Bank two, Community",
-    "bank3": "Bank three, Residency"
+    "bank1": "Bank A, Official",
+    "bank2": "Bank B, Community",
+    "bank3": "Bank C, Residency"
   },
   "default_ten": [
     "touchbass",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T01:47:22Z",
+  "generated_at": "2026-12-12T02:01:12Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -33,22 +33,22 @@
       "bytes": 40634
     },
     "bank1": {
-      "text": "Bank one, Official",
+      "text": "Bank A, Official",
       "pcm": "catalog/voices/_prompt_bank1.pcm",
       "wav": "catalog/voices/_prompt_bank1.wav",
-      "bytes": 67932
+      "bytes": 69492
     },
     "bank2": {
-      "text": "Bank two, Community",
+      "text": "Bank B, Community",
       "pcm": "catalog/voices/_prompt_bank2.pcm",
       "wav": "catalog/voices/_prompt_bank2.wav",
-      "bytes": 77728
+      "bytes": 76084
     },
     "bank3": {
-      "text": "Bank three, Residency",
+      "text": "Bank C, Residency",
       "pcm": "catalog/voices/_prompt_bank3.pcm",
       "wav": "catalog/voices/_prompt_bank3.wav",
-      "bytes": 78660
+      "bytes": 77986
     }
   },
   "instruments": [
