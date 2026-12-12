@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +25,7 @@
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Browse instruments for Synthux Touch 2. Click <strong>Upload to device</strong> on any card to load it, or scroll down to use the <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> and switch instruments without reflashing.
+      Click <strong>Upload to device</strong> on any card to flash one instrument with Daisy's built-in bootloader, or use the <a href="#multitouch"><strong>MultiTouch Bootloader</strong></a> at the bottom to carry multiple instruments and switch between them on your Touch 2.
     </p>
 
     <main>
@@ -146,11 +146,19 @@
 
       <div id="dlgSoloBody" hidden>
         <div class="notice">
+          <p><strong>Single instrument · Standard Daisy Bootloader</strong></p>
           <p id="soloDesc"></p>
           <div class="flashgo">
             <button type="button" class="primary" id="btnFlashSolo">Connect and flash</button>
             <progress id="progSolo" max="1" value="0" hidden></progress>
             <span class="status" id="statusSolo"></span>
+          </div>
+        </div>
+        <div class="notice">
+          <p><strong>Already using MultiTouch Bootloader?</strong></p>
+          <p>Don't use single upload if MultiTouch Bootloader is installed — scroll to <strong>MultiTouch Bootloader</strong> below, click any pad to assign this instrument, and click <strong>Install Firmwares</strong>.</p>
+          <div class="flashgo">
+            <button type="button" id="btnGoToMulti">Go to MultiTouch Bootloader</button>
           </div>
         </div>
       </div>
@@ -176,9 +184,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=3"></script>
-  <script src="vendor/webdfu/dfuse.js?v=3"></script>
-  <script src="packer.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="vendor/webdfu/dfu.js?v=4"></script>
+  <script src="vendor/webdfu/dfuse.js?v=4"></script>
+  <script src="packer.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

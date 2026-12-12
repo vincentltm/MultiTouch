@@ -312,9 +312,12 @@
     }
   }
 
-  async function flashDfuTarget({ bytes, targetAddress, expectQspi, onStep, onProgress }) {
+  async function flashDfuTarget({ bytes, targetAddress, expectQspi, disallowMultiTouch = false, onStep, onProgress }) {
     if (!navigator.usb) throw new Error('WebUSB requires Chrome or Edge.');
     const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
+    if (disallowMultiTouch && usb.serialNumber === 'MULTITOUCH-2') {
+      throw new Error('This Touch 2 is running MultiTouch Bootloader — pick a pad below and click Install Firmwares instead.');
+    }
     const { qspiItf, intItf } = await openDfuInterfaces(usb);
 
     let chosen = null;

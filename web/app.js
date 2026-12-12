@@ -352,11 +352,10 @@
     q('#btnFlashSolo').disabled = isRamD2;
     if (isRamD2) {
       q('#soloDesc').innerHTML =
-        `${esc(inst.name)} needs the <strong>MultiTouch Bootloader</strong> — add it to a pad at the bottom of the page and flash from there.`;
+        `${esc(inst.name)} uses extended memory, so it requires the <strong>MultiTouch Bootloader</strong> below instead of Daisy's single-instrument bootloader.`;
     } else {
       q('#soloDesc').innerHTML =
-        `Loads <strong>${esc(inst.name)}</strong> onto your Touch 2 on its own.<br>` +
-        `Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>.`;
+        `Flashes <strong>${esc(inst.name)}</strong> on its own. Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>.`;
     }
     q('#flashDialog').showModal();
   }
@@ -582,6 +581,11 @@
 
     q('#btnFlashPack').onclick = () => flashPackUi(q('#statusPack'), q('#progPack'));
 
+    q('#btnGoToMulti').onclick = () => {
+      q('#flashDialog').close();
+      q('#multitouch').scrollIntoView({ behavior: 'smooth' });
+    };
+
     q('#btnFlashSolo').onclick = async () => {
       const inst = state.soloInst;
       const st = q('#statusSolo'), bar = q('#progSolo');
@@ -590,13 +594,14 @@
       try {
         const { fwBytes, info } = await loadAssets(inst);
         if (info.region === 'RAM_D2') {
-          throw new Error(`${inst.name} needs MultiTouch Bootloader — add it to a pad below and flash from there.`);
+          throw new Error(`${inst.name} needs MultiTouch Bootloader — pick a pad below and click Install Firmwares.`);
         }
         bar.hidden = false; bar.value = 0;
         await TMLPacker.flashDfuTarget({
           bytes: fwBytes,
           targetAddress: TMLPacker.ADDR_QSPI_SOLO,
           expectQspi: true,
+          disallowMultiTouch: true,
           onStep: (t) => { st.textContent = t; },
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
