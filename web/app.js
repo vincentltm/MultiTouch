@@ -46,7 +46,7 @@
   const gSlot = (b = state.currentBank, p = state.selectedPad) => b * TMLPacker.PADS_PER_BANK + p;
 
   const fetchBuf = async (url) => {
-    const r = await fetch(url);
+    const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${url} (${r.status})`);
     return r.arrayBuffer();
   };
@@ -629,7 +629,7 @@
   async function init() {
     loadWordmark();
     wireEvents();
-    const r = await fetch('catalog/catalog.json');
+    const r = await fetch('catalog/catalog.json', { cache: 'no-store' });
     state.catalog = await r.json();
     const pr = state.catalog.prompts || {};
     [state.promptMenuPcm, state.promptDfuPcm, state.promptBanksPcm[0], state.promptBanksPcm[1], state.promptBanksPcm[2]] =

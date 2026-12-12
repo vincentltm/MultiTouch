@@ -234,6 +234,8 @@ def main():
     ap.add_argument("--skip-compile", action="store_true", help="Only scan existing .bin files")
     ap.add_argument("--fetch-solo", action="store_true", help="Fetch author-released solo .bin binaries")
     ap.add_argument("--gcc-path", default=os.environ.get("GCC_PATH", "/Users/vmaurer/.pico-sdk/toolchain/14_2_Rel1/bin"))
+    ap.add_argument("--shared-libdaisy", default=os.environ.get("SHARED_LIBDAISY_DIR", ""))
+    ap.add_argument("--shared-daisysp", default=os.environ.get("SHARED_DAISYSP_DIR", ""))
     args = ap.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -252,8 +254,16 @@ def main():
     build_state = json.loads(state_path.read_text()) if state_path.exists() else {}
 
     gcc_path = args.gcc_path if (args.gcc_path and Path(args.gcc_path).exists()) else None
-    shared_libdaisy = (root / "../TouchBends/lib/libDaisy").resolve()
-    shared_daisysp = (root / "../TouchBends/lib/DaisySP").resolve()
+    shared_libdaisy = (
+        Path(args.shared_libdaisy).resolve()
+        if args.shared_libdaisy
+        else (root / "../TouchBends/lib/libDaisy").resolve()
+    )
+    shared_daisysp = (
+        Path(args.shared_daisysp).resolve()
+        if args.shared_daisysp
+        else (root / "../TouchBends/lib/DaisySP").resolve()
+    )
 
     target_ids = {s.strip() for s in args.ids.split(",") if s.strip()} if args.ids else set()
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
