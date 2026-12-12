@@ -56,7 +56,8 @@ def _trim_fade_normalize(raw_wav: Path, out_wav: Path) -> bytes:
     trimmed = samples[start_idx:end_idx] or [0]
 
     peak = max(abs(s) for s in trimmed)
-    scale = (0.85 * 32767.0 / peak) if peak > 0 else 1.0
+    # Target -8.9 dBFS (0.36 * full scale) so spoken menu prompts match normal synth headphone levels
+    scale = (0.36 * 32767.0 / peak) if peak > 0 else 1.0
     fade_in = min(len(trimmed), int(SAMPLE_RATE * 0.008))
     fade_out = min(len(trimmed), int(SAMPLE_RATE * 0.015))
 

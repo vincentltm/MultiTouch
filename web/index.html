@@ -16,7 +16,7 @@
         <span class="brand-eyebrow">Community Projects</span>
       </a>
       <nav class="nav-actions" aria-label="Links">
-        <a class="btn-solid" href="#multitouch">MultiTouch Pack</a>
+        <a class="btn-outline" href="#multitouch">MultiTouch Pack</a>
         <a class="btn-outline" href="https://www.synthux.academy/firmware" target="_blank" rel="noopener noreferrer">Synthux Firmware ↗</a>
         <a class="btn-outline" href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
       </nav>
@@ -25,41 +25,11 @@
 
   <div class="page-wrap">
     <p class="banner" role="note">
-      Projects listed here are created by Synthux Academy and independent Residency / community makers. Flash any single firmware or load up to 30 across 3 Switch A banks with MultiTouch.
+      Browse Simple Touch 2 projects from Synthux Academy, Residency 2026, and the community. Click <strong>Flash</strong> on any card to install a single firmware, or scroll to <a href="#multitouch"><strong>MultiTouch</strong></a> at the bottom to carry up to 30 instruments at once.
     </p>
 
     <main>
       <h1>Community Projects</h1>
-
-      <!-- Integrated MultiTouch 3-Bank Bar -->
-      <section class="mt-bar" id="multitouch" aria-label="MultiTouch 3-Bank Packer">
-        <div class="mt-head">
-          <div class="mt-title-wrap">
-            <h2>MultiTouch</h2>
-            <span class="mt-meta" id="mtSummary">Loading catalog…</span>
-          </div>
-          <div class="mt-controls">
-            <button type="button" class="btn-outline" id="btnResetDefault">Load Default Banks</button>
-            <button type="button" class="btn-outline" id="btnDownloadPack">Download .bin</button>
-            <button type="button" class="btn-solid" id="btnFlashMulti">Flash MultiTouch</button>
-          </div>
-        </div>
-
-        <div class="mt-banks">
-          <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
-          <p class="mt-hint">Hold <strong>P10 + P11</strong> on Reset · Switch A picks Bank 1–3 · <strong>P11</strong> boots · <strong>P10</strong> (2s) updates</p>
-        </div>
-
-        <div class="mt-pads" id="mtPads"></div>
-
-        <div class="mt-foot">
-          <span id="mtTargetMsg">Target: Bank 1 · P00</span>
-          <label>
-            Load custom .bin into selected pad
-            <input type="file" id="inputCustomBin" accept=".bin,application/octet-stream" hidden>
-          </label>
-        </div>
-      </section>
 
       <!-- Filters (matching community-instruments) -->
       <div class="filters" data-filters>
@@ -76,6 +46,51 @@
         <p>No projects match these filters.</p>
         <button type="button" class="btn-outline" id="btnClearFilters">Clear filters</button>
       </div>
+
+      <!-- Optional MultiTouch 3-Bank Multi-Firmware Packer -->
+      <section class="panel mt-bar" id="multitouch" aria-label="MultiTouch 3-Bank Multi-Loader">
+        <div class="collection-head mt-head">
+          <div>
+            <h2>MultiTouch <span class="badge">Optional</span></h2>
+            <p class="lead">Store up to 30 unmodified Touch 2 firmwares in QSPI flash across Switch A's 3 banks, with spoken voice announcements for selecting instruments without a computer.</p>
+          </div>
+          <div class="mt-controls">
+            <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
+            <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
+            <button type="button" class="btn-solid" id="btnFlashMulti">Install / Flash MultiTouch</button>
+          </div>
+        </div>
+
+        <div class="mt-manual" aria-label="How MultiTouch works">
+          <div class="mt-step">
+            <h3>1. Install once</h3>
+            <p>Click <strong>Install / Flash MultiTouch</strong> to install the MultiTouch bootloader (<code>0x08000000</code>) via DFU, then flash your pack (<code>0x900C0000</code>). On later resets your active instrument boots immediately.</p>
+          </div>
+          <div class="mt-step">
+            <h3>2. Select bank &amp; pad</h3>
+            <p>Hold the top corners <strong>P10 + P11</strong> while tapping <strong>RESET</strong> (or powering on) to open the spoken menu. Flip <strong>Switch A</strong> (Up = Bank 1, Center = Bank 2, Down = Bank 3), tap <strong>P00–P09</strong> to hear a name, and tap <strong>P11</strong> to boot it.</p>
+          </div>
+          <div class="mt-step">
+            <h3>3. Update over USB</h3>
+            <p>To update instruments later without opening the case or pressing Daisy's <strong>BOOT</strong> button: enter the menu (<strong>P10 + P11</strong> on Reset), then hold <strong>P10</strong> for 2 seconds until you hear <em>"Update mode"</em>.</p>
+          </div>
+        </div>
+
+        <div class="mt-banks">
+          <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
+          <span class="mt-meta" id="mtSummary">Loading catalog…</span>
+        </div>
+
+        <div class="mt-pads" id="mtPads"></div>
+
+        <div class="mt-foot">
+          <span id="mtTargetMsg">Selected pad: Bank 1 · P03 (click a pad, then click <strong>+ P03</strong> on any card above)</span>
+          <label>
+            Load custom .bin into selected pad
+            <input type="file" id="inputCustomBin" accept=".bin,application/octet-stream" hidden>
+          </label>
+        </div>
+      </section>
     </main>
 
     <footer>
@@ -91,16 +106,16 @@
   <dialog class="flash" id="flashDialog">
     <div class="modal">
       <div class="mhead">
-        <span id="dlgTitle">Upload to device</span>
+        <span id="dlgTitle">Flash Firmware</span>
         <button type="button" class="btn-outline" id="dlgClose">Close</button>
       </div>
 
       <div id="dlgMultiBody">
         <div class="notice">
-          <p><strong>1. Once per Touch 2 · Install MultiTouch Bootloader (0x08000000)</strong></p>
+          <p><strong>Step 1 (first time only) · Install MultiTouch Bootloader (0x08000000)</strong></p>
           <ol>
             <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, release <strong>BOOT</strong>.</li>
-            <li>Click <strong>Install bootloader</strong> and choose the DFU device.</li>
+            <li>Click <strong>Install bootloader</strong> and pick the DFU device. Touch 2 reboots straight into Update Mode.</li>
           </ol>
           <div class="flashgo">
             <button type="button" id="btnFlashBoot">Install bootloader</button>
@@ -110,13 +125,13 @@
         </div>
 
         <div class="notice">
-          <p><strong>2. Flash MultiTouch Pack (0x900C0000 · <span id="dlgPackSize">0 KB</span>)</strong></p>
+          <p><strong>Step 2 · Flash MultiTouch Pack (0x900C0000 · <span id="dlgPackSize">0 KB</span>)</strong></p>
           <ol>
-            <li>If updating: hold <strong>P10 + P11</strong> on <strong>RESET</strong>, then hold <strong>P10</strong> for 2 seconds.</li>
-            <li>Click <strong>Connect and flash</strong> and select <em>MultiTouch Bootloader</em>.</li>
+            <li>If not already in Update Mode: hold <strong>P10 + P11</strong> on <strong>RESET</strong>, then hold <strong>P10</strong> for 2 seconds.</li>
+            <li>Click <strong>Flash Pack</strong> and select <em>MultiTouch Bootloader</em>.</li>
           </ol>
           <div class="flashgo">
-            <button type="button" class="primary" id="btnFlashPack">Connect and flash</button>
+            <button type="button" class="primary" id="btnFlashPack">Flash Pack</button>
             <progress id="progPack" max="1" value="0" hidden></progress>
             <span class="status" id="statusPack"></span>
           </div>

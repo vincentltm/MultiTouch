@@ -201,7 +201,7 @@
 
     q('#mtPads').replaceChildren(rowTop, rowMid, rowBot);
 
-    q('#mtTargetMsg').textContent = `Target: Bank ${state.currentBank + 1} · P0${state.selectedPad}`;
+    q('#mtTargetMsg').innerHTML = `Selected pad: <strong>Bank ${state.currentBank + 1} · P0${state.selectedPad}</strong> (click <strong>+ P0${state.selectedPad}</strong> on any card above to assign)`;
   }
 
   function matches(inst, override = {}) {
@@ -273,12 +273,12 @@
       <p class="card-desc">${esc(inst.description)}</p>
       <ul class="tags">${(inst.tags || []).map(t => `<li>${esc(tagLabel(t))}</li>`).join('')}</ul>
       <div class="flash-row">
+        <button type="button" class="btn-outline btn-flash btn-solo">Flash</button>
         <button type="button" class="btn-outline btn-flash btn-add">${assigned >= 0 ? `On ${padCode(assigned)}` : `+ ${target}`}</button>
-        <button type="button" class="btn-outline btn-flash btn-solo">Upload solo</button>
       </div>
     `;
-    li.querySelector('.btn-add').onclick = () => assignToSlot(gSlot(), inst, true);
     li.querySelector('.btn-solo').onclick = () => openSoloDialog(inst);
+    li.querySelector('.btn-add').onclick = () => assignToSlot(gSlot(), inst, true);
     return li;
   }
 
@@ -333,14 +333,20 @@
 
   async function openSoloDialog(inst) {
     state.soloInst = inst;
-    q('#dlgTitle').textContent = `Upload solo · ${inst.name}`;
+    const isRamD2 = inst.exec_region === 'RAM_D2';
+    q('#dlgTitle').textContent = `Flash · ${inst.name}`;
     q('#dlgMultiBody').hidden = true;
     q('#dlgSoloBody').hidden = false;
     q('#statusSolo').textContent = '';
-    const isQspi = inst.firmware_kind === 'qspi';
-    q('#soloDesc').innerHTML = isQspi
-      ? `Runs from QSPI (<code>0x90040000</code>). Put Daisy in bootloader mode (<strong>RESET</strong>, then press <strong>BOOT</strong> while LED pulses), then flash.`
-      : `Built for <code>${esc(inst.exec_region)}</code> (${Math.round((inst.firmware_size || 0) / 1024)} KB).`;
+    q('#btnFlashSolo').disabled = isRamD2;
+    if (isRamD2) {
+      q('#soloDesc').innerHTML =
+        `This build links code in <code>RAM_D2</code> (${Math.round((inst.firmware_size || 0) / 1024)} KB) because it exceeds Daisy's default SRAM bootloader window. Add it to a pad in <strong>MultiTouch</strong> at the bottom of the page and flash via MultiTouch instead.`;
+    } else {
+      q('#soloDesc').innerHTML =
+        `Flashes <code>${esc(inst.name)}</code> (${Math.round((inst.firmware_size || 0) / 1024)} KB, <code>${esc(inst.exec_region)}</code>) as a standalone firmware to <code>0x90040000</code>.<br>` +
+        `Put Daisy Seed in <strong>Daisy Bootloader</strong> mode (tap <strong>RESET</strong>, then press <strong>BOOT</strong> while the LED pulses), then click <strong>Connect and flash</strong>.`;
+    }
     q('#flashDialog').showModal();
   }
 
