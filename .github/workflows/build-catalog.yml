@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -56,10 +57,37 @@ jobs:
           python3 tools/sync_upstream.py
           python3 tools/generate_voice_clips.py --missing
           if [ "${{ inputs.rebuild_all }}" = "true" ]; then
-            python3 tools/build_catalog.py --all --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
+            python3 tools/build_catalog.py --all --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP --failures-json /tmp/build_failures.json
           else
-            python3 tools/build_catalog.py --update --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP
+            python3 tools/build_catalog.py --update --gcc-path "" --shared-libdaisy /tmp/libDaisy --shared-daisysp /tmp/DaisySP --failures-json /tmp/build_failures.json
           fi
+
+      - name: Open Porting Issue for Any Failed Build
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          p = Path('/tmp/build_failures.json')
+          if not p.exists():
+              raise SystemExit(0)
+          failures = json.loads(p.read_text())
+          existing = subprocess.check_output(['gh', 'issue', 'list', '--state', 'open', '--json', 'title', '--limit', '100'], text=True)
+          open_titles = {i['title'] for i in json.loads(existing)}
+          for f in failures:
+              title = f"[port-needed] {f['id']}"
+              if title in open_titles:
+                  continue
+              body = (
+                  f"Automatic build failed for **{f['name']}** (`{f['id']}`): {f['repo']}\n\n"
+                  f"**Current build config:**\n```json\n{json.dumps(f['build'], indent=2)}\n```\n\n"
+                  f"**Error:**\n```\n{f['error']}\n```\n\n"
+                  "See **Preparing & Adapting Firmwares for MultiTouch** in `README.md` (`make_qspi`, `tml_boot_ramd2.lds`, `use_local_libs`, or custom `make_vars`)."
+              )
+              subprocess.run(['gh', 'issue', 'create', '--title', title, '--body', body], check=True)
+          PY
 
       - name: Commit Updated Catalog Artifacts back to main
         if: github.event_name != 'push'

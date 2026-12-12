@@ -237,6 +237,7 @@ def main():
     ap.add_argument("--gcc-path", default=os.environ.get("GCC_PATH", default_gcc))
     ap.add_argument("--shared-libdaisy", default=os.environ.get("SHARED_LIBDAISY_DIR", ""))
     ap.add_argument("--shared-daisysp", default=os.environ.get("SHARED_DAISYSP_DIR", ""))
+    ap.add_argument("--failures-json", default="", help="Optional path to write failed builds JSON")
     args = ap.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -269,6 +270,7 @@ def main():
     target_ids = {s.strip() for s in args.ids.split(",") if s.strip()} if args.ids else set()
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    failures = []
     catalog_entries = []
     for inst in manifest["instruments"]:
         slug = inst["id"]
@@ -310,6 +312,7 @@ def main():
                 build_state[slug] = {"commit_sha": remote_sha, "built_at": now_iso}
             except Exception as exc:
                 print(f"  WARN: could not build {slug}: {exc}")
+                failures.append({"id": slug, "name": inst["name"], "repo": inst["repo"], "build": b, "error": str(exc)})
 
         solo_path = fw_dir / f"{slug}_solo.bin"
         if args.fetch_solo:
@@ -409,6 +412,8 @@ def main():
         "instruments": catalog_entries,
     }
     (cat_dir / "catalog.json").write_text(json.dumps(out_json, indent=2) + "\n")
+    if args.failures_json:
+        Path(args.failures_json).write_text(json.dumps(failures, indent=2) + "\n")
     ready_count = sum(1 for e in catalog_entries if e["firmware_ready"])
     print(f"\nWrote {cat_dir / 'catalog.json'} ({ready_count}/{len(catalog_entries)} binaries ready).")
 
