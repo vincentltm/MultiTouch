@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:29:08Z",
+  "generated_at": "2026-12-12T02:34:14Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -62,7 +62,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Official Touch 2 bass synthesizer with expressive capacitive touch articulation, filter sculpting, and sub-harmonics.",
+      "description": "Dual-oscillator mono and paraphonic bass synthesizer for Simple Touch with arpeggiator, filter, and reverb.",
       "repo": "https://github.com/Synthux-Academy/TouchBass",
       "tags": [
         "synth",
@@ -99,7 +99,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Official Touch 2 physical-modelling string synthesizer bowed, plucked, and damped across the touch plates.",
+      "description": "Polyphonic physical modeling string synthesizer for the Synthux Touch synthesizer and Daisy Seed.",
       "repo": "https://github.com/Synthux-Academy/TouchString",
       "tags": [
         "synth",
@@ -136,7 +136,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Official feedback Karplus-Strong horrorscape and lush drone synthesizer adapted for the Touch 2 surface.",
+      "description": "Audrey II is a horrorscape synthesizer used by film composers, sound designers and composers.",
       "repo": "https://github.com/Synthux-Academy/AudreyTouch",
       "tags": [
         "drone",
