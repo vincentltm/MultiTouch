@@ -44,7 +44,7 @@ h1 { font-family: var(--font-display); margin: 4px 0 24px; padding-bottom: 22px;
 h2 { font-family: var(--font-display); margin: 0; font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; line-height: 1.2; }
 
 /* Optional MultiTouch 3-Bank Panel at bottom */
-.mt-bar { margin: 32px 0 24px; border: 1px solid var(--border); }
+.mt-bar { margin: 32px 0 24px; border: 1px solid var(--border); scroll-margin-top: 76px; }
 .mt-head { padding-bottom: 18px; }
 .mt-meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .mt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
