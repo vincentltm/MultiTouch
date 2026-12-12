@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:43:37Z",
+  "generated_at": "2026-12-12T02:46:25Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -63,7 +63,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Dual-oscillator mono and paraphonic bass synthesizer for Synthux Touch II with arpeggiator, filter, and reverb.",
+      "description": "Dual-oscillator mono and paraphonic bass synthesizer with arpeggiator, filter, and reverb.",
       "repo": "https://github.com/Synthux-Academy/TouchBass",
       "tags": [
         "synth",
@@ -101,7 +101,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Polyphonic physical modeling string synthesizer for Synthux Touch II.",
+      "description": "Polyphonic physical modeling string synthesizer.",
       "repo": "https://github.com/Synthux-Academy/TouchString",
       "tags": [
         "synth",
@@ -139,7 +139,7 @@
         "name": "Synthux Academy",
         "url": "https://github.com/Synthux-Academy"
       },
-      "description": "Audrey II horrorscape synthesizer for Synthux Touch II, built for film composers and sound designers.",
+      "description": "Audrey II horrorscape feedback synthesizer built for film composers and sound designers.",
       "repo": "https://github.com/Synthux-Academy/AudreyTouch",
       "tags": [
         "drone",
