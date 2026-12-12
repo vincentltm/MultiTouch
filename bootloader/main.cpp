@@ -517,28 +517,51 @@ bool StageQspiXipIfNeeded(const tml::SlotEntry& s) {
     return tml::Crc32(staged_ptr, s.fw_size) == s.fw_crc32;
 }
 
-[[noreturn]] void JumpToApplication(uint32_t vector_base) {
-    // Populate libDaisy BootInfo in Backup SRAM so apps see bootloader >= v6.1
+[[noreturn]] __attribute__((noinline)) void ExecuteFirmwareClean(
+    uint32_t exec_base,
+    uint32_t src_addr,
+    uint32_t fw_size,
+    bool     copy_from_qspi) {
+    // Populate libDaisy BootInfo in Backup SRAM (0x38800000) so apps see bootloader >= v6.1
     boot_info.status  = System::BootInfo::Type::JUMP;
     boot_info.data    = 0;
     boot_info.version = System::BootInfo::Version::v6_1;
 
+    // Keep all parameters on DTCMRAM stack (0x20000000..0x20020000) before touching 0x24000000
+    const uint32_t dst_base = exec_base;
+    const uint32_t src_base = src_addr;
+    const uint32_t byte_len = fw_size;
+    const bool     do_copy  = copy_from_qspi;
+
+    // 1. Mask all interrupts & tear down SysTick/NVIC/DMA/TIM2/MPU BEFORE copying over 0x24000000,
+    //    because multitouch_boot's own .data/.bss/uwTick live at 0x24000000..0x24002E08!
     __disable_irq();
 
-    // Stop SysTick & libDaisy TIM2 microsecond timer
     SysTick->CTRL = 0;
     SysTick->LOAD = 0;
     SysTick->VAL  = 0;
-    __HAL_RCC_TIM2_FORCE_RESET();
-    __HAL_RCC_TIM2_RELEASE_RESET();
 
-    // Clear all enabled & pending NVIC interrupts
     for (int i = 0; i < 8; ++i) {
         NVIC->ICER[i] = 0xFFFFFFFFu;
         NVIC->ICPR[i] = 0xFFFFFFFFu;
     }
 
-    // Flush & disable D-Cache and I-Cache so target app's System::Init() starts clean
+    MPU->CTRL = 0;
+    __DSB();
+    __ISB();
+
+    // Reset peripherals touched by bootloader (leave QSPI & GPIO enabled)
+    RCC->AHB1RSTR |= (RCC_AHB1RSTR_DMA1RST | RCC_AHB1RSTR_DMA2RST | RCC_AHB1RSTR_USB1OTGHSRST);
+    RCC->AHB1RSTR &= ~(RCC_AHB1RSTR_DMA1RST | RCC_AHB1RSTR_DMA2RST | RCC_AHB1RSTR_USB1OTGHSRST);
+    RCC->AHB3RSTR |= RCC_AHB3RSTR_MDMARST;
+    RCC->AHB3RSTR &= ~RCC_AHB3RSTR_MDMARST;
+    RCC->APB1LRSTR |= (RCC_APB1LRSTR_TIM2RST | RCC_APB1LRSTR_I2C1RST);
+    RCC->APB1LRSTR &= ~(RCC_APB1LRSTR_TIM2RST | RCC_APB1LRSTR_I2C1RST);
+    RCC->APB2RSTR |= RCC_APB2RSTR_SAI1RST;
+    RCC->APB2RSTR &= ~RCC_APB2RSTR_SAI1RST;
+    __DSB();
+
+    // 2. Flush & disable D-Cache and I-Cache BEFORE writing target RAM
     SCB_CleanInvalidateDCache();
     SCB_DisableDCache();
     SCB_InvalidateICache();
@@ -546,15 +569,54 @@ bool StageQspiXipIfNeeded(const tml::SlotEntry& s) {
     __DSB();
     __ISB();
 
-    uint32_t initial_sp    = *reinterpret_cast<const uint32_t*>(vector_base);
-    uint32_t reset_handler = *reinterpret_cast<const uint32_t*>(vector_base + 4u);
+    // Clock D2 SRAM1/2/3 cleanly for RAM_D2 and DMA_BUFFER_MEM_SECTION apps
+    RCC->AHB2ENR |= (RCC_AHB2ENR_D2SRAM1EN | RCC_AHB2ENR_D2SRAM2EN | RCC_AHB2ENR_D2SRAM3EN);
+    __DSB();
 
-    SCB->VTOR = vector_base;
+    // 3. Copy payload from memory-mapped QSPI to physical SRAM / RAM_D2 using pure locals
+    if (do_copy) {
+        volatile uint32_t*       dst_w = reinterpret_cast<volatile uint32_t*>(dst_base);
+        const volatile uint32_t* src_w = reinterpret_cast<const volatile uint32_t*>(src_base);
+        uint32_t words = byte_len >> 2;
+        for (uint32_t i = 0; i < words; ++i) {
+            dst_w[i] = src_w[i];
+        }
+        uint32_t rem = byte_len & 3u;
+        if (rem) {
+            volatile uint8_t*       dst_b = reinterpret_cast<volatile uint8_t*>(dst_base + (words << 2));
+            const volatile uint8_t* src_b = reinterpret_cast<const volatile uint8_t*>(src_base + (words << 2));
+            for (uint32_t i = 0; i < rem; ++i) {
+                dst_b[i] = src_b[i];
+            }
+        }
+        __DSB();
+        __ISB();
+    }
+
+    // 4. Switch SYSCLK cleanly back to HSI (64 MHz) & stop PLL1..3 so apps configuring
+    //    either 400 MHz (VOS1) or 480 MHz Boost (VOS0) succeed in HAL_RCC_OscConfig()
+    RCC->CR |= RCC_CR_HSION;
+    while ((RCC->CR & RCC_CR_HSIRDY) == 0u) {}
+    RCC->CFGR = 0u;
+    while ((RCC->CFGR & RCC_CFGR_SWS) != 0u) {}
+    RCC->D1CFGR = 0u;
+    RCC->D2CFGR = 0u;
+    RCC->D3CFGR = 0u;
+    RCC->CR &= ~(RCC_CR_PLL1ON | RCC_CR_PLL2ON | RCC_CR_PLL3ON);
     __DSB();
     __ISB();
 
-    // Re-enable PRIMASK (Cortex-M resets with PRIMASK=0; startup code expects interrupts unmasked)
+    uint32_t initial_sp    = *reinterpret_cast<const volatile uint32_t*>(dst_base);
+    uint32_t reset_handler = *reinterpret_cast<const volatile uint32_t*>(dst_base + 4u);
+
+    SCB->VTOR = dst_base;
+    __DSB();
+    __ISB();
+
+    __set_CONTROL(0u);
     __set_MSP(initial_sp);
+    __DSB();
+    __ISB();
     __enable_irq();
 
     auto entry = reinterpret_cast<void (*)()>(reset_handler);
@@ -573,21 +635,18 @@ void BootSlot(const tml::PackHeader* hdr, uint8_t slot) {
 
     if (s.flags & tml::kSlotFlagQspiXip) {
         if (!StageQspiXipIfNeeded(s)) return;
-        JumpToApplication(tml::kQspiMappedBase + tml::kQspiStageOffset);
+        ExecuteFirmwareClean(tml::kQspiMappedBase + tml::kQspiStageOffset, 0u, 0u, false);
     } else {
         // Inspect vector table Reset_Handler to choose AXI SRAM (0x24000000) vs RAM_D2 (0x30008000)
-        const auto* src_u32 = reinterpret_cast<const uint32_t*>(tml::kQspiMappedBase + s.fw_offset);
-        uint32_t reset_addr = src_u32[1];
-        uint32_t exec_base  = tml::kSramExecBase;
+        const uint32_t src_addr   = tml::kQspiMappedBase + s.fw_offset;
+        uint32_t       reset_addr = reinterpret_cast<const uint32_t*>(src_addr)[1];
+        uint32_t       exec_base  = tml::kSramExecBase;
         if (reset_addr >= tml::kRamD2ExecBase &&
             reset_addr < (tml::kRamD2ExecBase + tml::kRamD2MaxBytes)) {
             if (s.fw_size > tml::kRamD2MaxBytes) return;
-            RCC->AHB2ENR |= (RCC_AHB2ENR_D2SRAM1EN | RCC_AHB2ENR_D2SRAM2EN | RCC_AHB2ENR_D2SRAM3EN);
-            __DSB();
             exec_base = tml::kRamD2ExecBase;
         }
-        std::memcpy(reinterpret_cast<void*>(exec_base), src_u32, s.fw_size);
-        JumpToApplication(exec_base);
+        ExecuteFirmwareClean(exec_base, src_addr, s.fw_size, true);
     }
 }
 
@@ -642,16 +701,21 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
     uint8_t  pending_bank    = current_bank;
     uint32_t bank_changed_ms = 0;
 
-    // Entry greeting: play spoken "Select instrument" prompt (if packed) + warm triad chime
+    // Entry greeting: announce "Select instrument", then the currently loaded firmware name
+    const tml::AudioSlice* queued_voice   = nullptr;
+    uint32_t               queued_ready_ms = 0;
     TriggerTone(0, 440.0f, 0.14f, 0.9993f);
     TriggerTone(1, 659.25f, 0.11f, 0.9994f);
     if (hdr->prompt_menu.samples > 0) {
         PlayAudioSlice(hdr->prompt_menu);
+        if (IsSlotValid(hdr, selected) && hdr->slots[selected].spoken_name.samples > 0) {
+            queued_voice = &hdr->slots[selected].spoken_name;
+        }
     } else if (IsSlotValid(hdr, selected)) {
         PlayAudioSlice(hdr->slots[selected].spoken_name);
     }
 
-    // Wait for initial P10 + P11 hold to be released before processing taps
+        // Wait for initial P10 + P11 hold to be released before processing taps
     uint32_t wait_rel = System::GetNow();
     while ((System::GetNow() - wait_rel) < 2500u) {
         if ((ReadTouchMask(i2c) & ((1u << 10) | (1u << 11))) == 0) break;
@@ -676,6 +740,21 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
         uint16_t rise = static_cast<uint16_t>(mask & ~prev_mask);
         prev_mask     = mask;
 
+        // Play queued current-firmware announcement 120 ms after "Select instrument" ends
+        if (queued_voice) {
+            if (!g_voice.active) {
+                if (queued_ready_ms == 0) {
+                    queued_ready_ms = now;
+                } else if ((now - queued_ready_ms) >= 120u) {
+                    PlayAudioSlice(*queued_voice);
+                    queued_voice    = nullptr;
+                    queued_ready_ms = 0;
+                }
+            } else {
+                queued_ready_ms = 0;
+            }
+        }
+
         // Blink LED 1, 2, or 3 times per cycle to indicate Bank 1, 2, or 3 visually
         uint32_t cycle     = now % 900u;
         uint32_t pulse_idx = cycle / 150u;
@@ -690,12 +769,14 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
         } else if (phys_bank != current_bank && (now - bank_changed_ms) >= 25u) {
             current_bank  = phys_bank;
             held_slot_pad = -1;
+            queued_voice  = nullptr;
             AnnounceBank(hdr, current_bank);
         }
 
         // 1. Check slot pads P00..P09 within current_bank
         for (uint8_t pad = 0; pad < tml::kPadsPerBank; ++pad) {
             if (rise & (1u << pad)) {
+                queued_voice = nullptr;
                 uint8_t global_slot = static_cast<uint8_t>(current_bank * tml::kPadsPerBank + pad);
                 if (IsSlotValid(hdr, global_slot)) {
                     selected        = global_slot;
@@ -721,12 +802,21 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
             }
         }
 
-        // 2. Tap P11 (Top-Right) -> Confirm & Boot selected slot
+        // 2. Tap P11 (Top-Right) -> Confirm, announce firmware name, and Boot selected slot
         if ((rise & (1u << 11)) && !(mask & (1u << 10))) {
             if (IsSlotValid(hdr, selected)) {
+                queued_voice = nullptr;
                 TriggerTone(0, 523.25f, 0.16f, 0.9992f);
                 TriggerTone(1, 1046.5f, 0.14f, 0.9993f);
-                System::Delay(140);
+                if (hdr->slots[selected].spoken_name.samples > 0) {
+                    PlayAudioSlice(hdr->slots[selected].spoken_name);
+                    uint32_t t0 = System::GetNow();
+                    while (g_voice.active && (System::GetNow() - t0) < 1800u) {
+                        System::Delay(10);
+                    }
+                } else {
+                    System::Delay(140);
+                }
                 g_hw.StopAudio();
                 SaveActiveSlot(hdr, selected);
                 WriteScratch(kScratchMagicBoot, selected);
@@ -736,6 +826,7 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
 
         // 3. Hold P10 (Top-Left) for 1.8s -> Enter USB QSPI DFU Update Mode
         if ((mask & (1u << 10)) && !(mask & (1u << 11))) {
+            queued_voice = nullptr;
             if (p10_held_since == 0) {
                 p10_held_since = now;
                 TriggerTone(0, 330.0f, 0.08f, 0.9988f);
