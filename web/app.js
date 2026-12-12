@@ -4,8 +4,8 @@
 
   const BANKS = [
     { idx: 0, letter: 'A', label: 'Bank A · Official (Up)' },
-    { idx: 1, letter: 'B', label: 'Bank B · Community (Center)' },
-    { idx: 2, letter: 'C', label: 'Bank C · Residency (Down)' },
+    { idx: 1, letter: 'B', label: 'Bank B · Residency 2026 (Center)' },
+    { idx: 2, letter: 'C', label: 'Bank C · Community (Down)' },
   ];
 
   // Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01 second-last, P02)
@@ -13,7 +13,7 @@
 
   const COLLECTIONS = [
     { id: 'official',  title: 'Official Synthux', lead: 'Official Synthux Academy instruments for Simple Touch 2.' },
-    { id: 'residency', title: 'Residency 2026',   lead: 'Eight Simple Touch 2 firmwares from Cohort #02 of the Synthux Residency.' },
+    { id: 'residency', title: 'Residency 2026',   lead: 'Eight Simple Touch 2 firmwares from Cohort #02 of the Synthux Residency.', link: { label: 'Residency 2026 showcase ↗', url: 'https://synthux-academy.github.io/residency-2026/' } },
     { id: 'community', title: 'Community',        lead: 'Independent Touch 2 instruments built by the Synthux community.' },
   ];
 
@@ -100,14 +100,14 @@
     }
   }
 
-  // Bank 1 = Official, Bank 2 = Community, Bank 3 = Residency (starting in middle row P03..P07)
+  // Bank A = Official, Bank B = Residency, Bank C = Community (starting in middle row P03..P07)
   async function loadDefaultBanks() {
     if (!state.catalog) return;
     state.slots.fill(null);
     const byCol = [
       state.catalog.instruments.filter(i => i.firmware_ready && i.collection === 'official'),
-      state.catalog.instruments.filter(i => i.firmware_ready && i.collection === 'community'),
       state.catalog.instruments.filter(i => i.firmware_ready && i.collection === 'residency'),
+      state.catalog.instruments.filter(i => i.firmware_ready && i.collection === 'community'),
     ];
     const jobs = [];
     byCol.forEach((list, bankIdx) => {
@@ -298,6 +298,7 @@
       sec.innerHTML = `
         <div class="collection-head">
           <h2>${esc(col.title)}</h2>
+          ${col.link ? `<a class="btn-outline" href="${esc(col.link.url)}" target="_blank" rel="noopener noreferrer">${esc(col.link.label)}</a>` : ''}
           <p class="lead">${esc(col.lead)}</p>
         </div>
         <ul class="instrument-grid"></ul>

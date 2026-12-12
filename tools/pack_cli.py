@@ -241,10 +241,10 @@ def main():
         while len(chosen) < NUM_SLOTS:
             chosen.append("")
     else:
-        # Bank 1 (0..9): Official | Bank 2 (10..19): Community | Bank 3 (20..29): Residency
-        # Within each bank, fill starting on the middle row (P03..P07) with P01 (RST) second-last.
+        # Bank A (0..9): Official | Bank B (10..19): Residency | Bank C (20..29): Community
+        # Within each bank, fill starting on the middle row (P03..P07) with P01 second-last.
         chosen = [""] * NUM_SLOTS
-        bank_cols = [("official", 0), ("community", 10), ("residency", 20)]
+        bank_cols = [("official", 0), ("residency", 10), ("community", 20)]
         for col_name, base_idx in bank_cols:
             col_ready = [e["id"] for e in cat["instruments"] if e.get("firmware_ready") and e.get("collection") == col_name]
             for offset, cid in enumerate(col_ready[:PADS_PER_BANK]):

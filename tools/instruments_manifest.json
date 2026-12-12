@@ -4,8 +4,8 @@
     "menu": "Select instrument",
     "dfu": "Update mode",
     "bank1": "Bank A, Official",
-    "bank2": "Bank B, Community",
-    "bank3": "Bank C, Residency"
+    "bank2": "Bank B, Residency",
+    "bank3": "Bank C, Community"
   },
   "default_ten": [
     "touchbass",
