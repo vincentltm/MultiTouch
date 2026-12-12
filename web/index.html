@@ -55,6 +55,7 @@
             <p class="lead">Switch between Touch 2 instruments across Switch A's three banks directly on the device, without needing to flash a new one.</p>
           </div>
           <div class="mt-controls">
+            <button type="button" class="btn-outline" id="btnCheckDevice">Check Device</button>
             <button type="button" class="btn-outline" id="btnClearAll">Clear All</button>
             <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
@@ -69,13 +70,15 @@
           </div>
           <div class="mt-step">
             <h3>2. Switch instruments</h3>
-            <p>Hold the top corners (<strong>P10 + P11</strong>) while tapping <strong>RESET</strong> or plugging in USB to hear the menu. Flip <strong>Switch A</strong> to choose a bank (Up = Bank A, Center = Bank B, Down = Bank C), tap <strong>P00–P09</strong> to hear each name, and tap <strong>P11</strong> (or keep holding a pad) to load it.</p>
+            <p>Hold the top corners (<strong>P10 + P11</strong>) during <strong>RESET</strong> or within 1 second after (while the LED pulses) to hear the menu. Flip <strong>Switch A</strong> to choose a bank (Up = Bank A, Center = Bank B, Down = Bank C), tap <strong>P00–P09</strong> to hear each name, and tap <strong>P11</strong> to load it.</p>
           </div>
           <div class="mt-step">
-            <h3>3. Update anytime</h3>
-            <p>To change which instruments are loaded without pressing Daisy's tiny <strong>BOOT</strong> button: enter the voice menu, hold <strong>P10</strong> for 2 seconds until you hear <em>"Update mode"</em>, then click <strong>Install Bootloader</strong> and go straight to Step 2.</p>
+            <h3>3. Check &amp; update</h3>
+            <p>To update your selection of firmwares: open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Check Device</strong> to inspect versions or <strong>Install Bootloader</strong> to flash right away.</p>
           </div>
         </div>
+
+        <p class="mt-device-status status" id="mtDeviceStatus" hidden></p>
 
         <div class="mt-banks">
           <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
@@ -109,7 +112,7 @@
 
       <div id="dlgMultiBody">
         <div class="notice">
-          <p><strong>Step 1 (first time only) · Install MultiTouch bootloader</strong></p>
+          <p><strong>Step 1 (first time only) · Install MultiTouch bootloader</strong> <span id="dlgBootVerNote"></span></p>
           <ol>
             <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
             <li>Click <strong>Install bootloader</strong> and pick the DFU device. Your Touch 2 will restart into Update Mode.</li>
@@ -124,7 +127,7 @@
         <div class="notice">
           <p><strong>Step 2 · Flash your instruments (<span id="dlgPackSize">0 MB</span>)</strong></p>
           <ol>
-            <li>If not already in Update Mode: hold <strong>P10 + P11</strong> on <strong>RESET</strong>, then hold <strong>P10</strong> for 2 seconds.</li>
+            <li>Open the voice menu (<strong>P10 + P11</strong> within 1 second of <strong>RESET</strong>), or hold <strong>P10</strong> for 2 seconds for Update Mode.</li>
             <li>Click <strong>Flash instruments</strong> and select <em>MultiTouch Bootloader</em>.</li>
           </ol>
           <div class="flashgo">

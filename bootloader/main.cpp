@@ -75,6 +75,8 @@ struct ToneBeep {
 
 volatile VoiceStreamer g_voice;
 ToneBeep               g_tones[2];
+// Stream voice audio from SRAM so USB DFU QSPI access never collides with playback
+alignas(32) int16_t    g_voice_ram[65536];
 
 void TriggerTone(int idx, float freq_hz, float amp, float decay) {
     __disable_irq();
@@ -85,13 +87,30 @@ void TriggerTone(int idx, float freq_hz, float amp, float decay) {
     __enable_irq();
 }
 
+void EnsureQspiMemoryMapped();
+
 void PlayAudioSlice(const tml::AudioSlice& slice) {
     if (slice.offset == 0 || slice.samples == 0) return;
     if (slice.offset + slice.samples * 2u > tml::kPackMaxEndOffset) return;
-    const auto* ptr = reinterpret_cast<const int16_t*>(tml::kQspiMappedBase + slice.offset);
+    uint32_t act = tml::LastUsbDfuActivityMs();
+    if (act != 0u && (System::GetNow() - act) < 1500u) return;
+
+    uint32_t copy_samples = (slice.samples <= 65536u) ? slice.samples : 65536u;
     __disable_irq();
-    g_voice.pcm     = ptr;
-    g_voice.samples = slice.samples;
+    g_voice.active = false;
+    __enable_irq();
+
+    // Mask USB IRQ briefly (~0.5 ms) so DFU erase/write cannot interrupt QSPI memory-mapped copy
+    NVIC_DisableIRQ(OTG_FS_IRQn);
+    EnsureQspiMemoryMapped();
+    std::memcpy(g_voice_ram,
+                reinterpret_cast<const void*>(tml::kQspiMappedBase + slice.offset),
+                copy_samples * sizeof(int16_t));
+    NVIC_EnableIRQ(OTG_FS_IRQn);
+
+    __disable_irq();
+    g_voice.pcm     = g_voice_ram;
+    g_voice.samples = copy_samples;
     g_voice.pos_q1  = 0;
     g_voice.active  = true;
     __enable_irq();
@@ -335,12 +354,12 @@ bool CheckBootComboP10P11() {
         }
     }
 
-    // 3. Generous 550 ms boot cue window (LED pulses twice) for pressing P10 + P11 after Reset/power-on
+    // 3. Generous 1000 ms boot grace window (LED pulses twice) for pressing P10 + P11 after Reset/power-on
     uint32_t start = System::GetNow();
     bool any_touch_seen = false;
-    while ((System::GetNow() - start) < 550u) {
+    while ((System::GetNow() - start) < 1000u) {
         uint32_t elapsed = System::GetNow() - start;
-        g_hw.SetLed((elapsed < 100u) || (elapsed >= 200u && elapsed < 300u));
+        g_hw.SetLed((elapsed < 120u) || (elapsed >= 240u && elapsed < 360u));
         uint16_t m = ReadTouchMask(i2c);
         if (m != 0) any_touch_seen = true;
         if ((m & kCombo) == kCombo) {
@@ -728,6 +747,10 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
     uint32_t held_slot_since = 0;
     uint32_t p10_held_since  = 0;
 
+    // Expose USB QSPI DFU automatically inside the voice menu so users can inspect
+    // installed versions or flash updates directly without entering a separate mode.
+    tml::StartUsbDfuQspi(g_hw);
+
     // Musical scale frequencies (A minor pentatonic) as pitch cue alongside spoken name
     static constexpr float kPadScaleHz[10] = {
         220.0f, 261.63f, 293.66f, 329.63f, 392.0f,
@@ -736,6 +759,16 @@ void AnnounceBank(const tml::PackHeader* hdr, uint8_t bank) {
 
     while (true) {
         uint32_t now  = System::GetNow();
+
+        // Pause pad/QSPI reads while browser/dfu-util is actively erasing or writing QSPI
+        uint32_t dfu_act = tml::LastUsbDfuActivityMs();
+        if (dfu_act != 0u && (now - dfu_act) < 1500u) {
+            queued_voice = nullptr;
+            g_hw.SetLed(((now / 35u) & 1u) != 0);
+            System::Delay(6);
+            continue;
+        }
+
         uint16_t mask = ReadTouchMask(i2c);
         uint16_t rise = static_cast<uint16_t>(mask & ~prev_mask);
         prev_mask     = mask;

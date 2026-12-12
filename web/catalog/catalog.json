@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:05:00Z",
+  "generated_at": "2026-12-12T02:09:16Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
+    "version": "2.1",
     "address": "0x08000000",
-    "size": 42288
+    "size": 42448
   },
   "default_ten": [
     "touchbass",

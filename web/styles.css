@@ -57,6 +57,9 @@ h2 { font-family: var(--font-display); margin: 0; font-size: clamp(22px, 2.8vw, 
 @media (max-width: 820px) { .mt-manual { grid-template-columns: 1fr; } }
 
 .mt-banks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.mt-device-status { margin: 0 0 14px; padding: 10px 14px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px; color: var(--soft); }
+.mt-device-status.ok { border-color: var(--ok); color: var(--ok); }
+.mt-device-status.warn { border-color: var(--cream); color: var(--cream); }
 
 .mt-pads { display: grid; gap: 8px; }
 .mt-row-top { display: grid; grid-template-columns: 1fr 0.7fr 1fr; gap: 8px; }

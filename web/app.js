@@ -38,6 +38,8 @@
     search: '',
     soloInst: null,
     pickerSlot: 3,
+    deviceBootVersion: null,
+    deviceSlots: Array(TMLPacker.NUM_SLOTS).fill(null),
   };
 
   const q = (sel) => document.querySelector(sel);
@@ -163,13 +165,17 @@
     const makePadEl = (pad) => {
       const idx = gSlot(state.currentBank, pad);
       const s = state.slots[idx];
+      const devS = state.deviceSlots[idx];
+      const instMeta = s && state.catalog ? state.catalog.instruments.find(i => i.id === s.id) : null;
+      const latestCrc = instMeta?.crc32 ? (parseInt(instMeta.crc32, 16) >>> 0) : null;
+      const hasUpdate = !!(devS && latestCrc != null && devS.fwCrc32 !== latestCrc);
       const div = document.createElement('div');
       div.className = `mt-pad${s ? '' : ' empty'}`;
       div.tabIndex = 0;
       div.setAttribute('role', 'button');
       div.innerHTML = `
         <div class="mt-pad-top">
-          <span>P0${pad} · ${PAD_LABELS[pad]}${state.defaultSlot === idx && s ? ' · DEF' : ''}</span>
+          <span>P0${pad} · ${PAD_LABELS[pad]}${state.defaultSlot === idx && s ? ' · DEF' : ''}${hasUpdate ? ' · UPD' : ''}</span>
           ${s ? `<button type="button" class="mt-pad-clear" title="Clear pad (no firmware)">×</button>` : ''}
         </div>
         <div class="mt-pad-name">${s ? esc(s.name) : 'Empty'}</div>
@@ -304,6 +310,10 @@
   }
 
   function buildPack() {
+    const custom = state.slots.find(s => s && !s.fwBytes);
+    if (custom) {
+      throw new Error(`"${custom.name}" was loaded from the device — load its .bin file or clear that pad before flashing.`);
+    }
     const first = state.slots.findIndex(Boolean);
     if (first === -1) throw new Error('No slots assigned.');
     return TMLPacker.buildPackBinary({
@@ -321,6 +331,14 @@
     q('#dlgSoloBody').hidden = true;
     q('#statusBoot').textContent = '';
     q('#statusPack').textContent = '';
+    const latestBoot = state.catalog?.bootloader?.version || '2.1';
+    if (state.deviceBootVersion) {
+      q('#dlgBootVerNote').textContent = state.deviceBootVersion === latestBoot
+        ? `— v${state.deviceBootVersion} installed (up to date)`
+        : `— v${state.deviceBootVersion} installed (v${latestBoot} available)`;
+    } else {
+      q('#dlgBootVerNote').textContent = '';
+    }
     q('#flashDialog').showModal();
   }
 
@@ -392,6 +410,76 @@
     q('#btnClearAll').onclick = () => {
       state.slots.fill(null);
       renderMultiTouch();
+    };
+    q('#btnCheckDevice').onclick = async () => {
+      const st = q('#mtDeviceStatus');
+      st.hidden = false;
+      st.className = 'mt-device-status status';
+      st.textContent = 'Connecting to Touch 2…';
+      try {
+        const info = await TMLPacker.readDeviceInfo({ onStep: (t) => { st.textContent = t; } });
+        if (!info.isMultiTouch) {
+          state.deviceBootVersion = null;
+          state.deviceSlots.fill(null);
+          st.className = 'mt-device-status status warn';
+          st.textContent = 'Daisy Seed ROM Bootloader detected — click Install Bootloader to set up MultiTouch Bootloader.';
+          return;
+        }
+        const latestBoot = state.catalog?.bootloader?.version || '2.1';
+        state.deviceBootVersion = info.bootloaderVersion;
+        state.deviceSlots.fill(null);
+        const bootOk = info.bootloaderVersion === latestBoot;
+        const bootMsg = bootOk
+          ? `MultiTouch Bootloader v${info.bootloaderVersion} (up to date)`
+          : `MultiTouch Bootloader v${info.bootloaderVersion} (update available → v${latestBoot})`;
+
+        if (!info.hasPack) {
+          st.className = 'mt-device-status status warn';
+          st.textContent = `${bootMsg} · No instrument pack installed yet.`;
+          return;
+        }
+
+        state.slots.fill(null);
+        state.defaultSlot = info.pack.defaultSlot;
+        let updates = 0;
+        let customCount = 0;
+        const loadJobs = [];
+        for (const ds of info.pack.slots) {
+          state.deviceSlots[ds.slot] = ds;
+          const inst = state.catalog?.instruments.find(i => i.id === ds.id);
+          if (inst && inst.firmware_ready) {
+            const catCrc = inst.crc32 ? (parseInt(inst.crc32, 16) >>> 0) : null;
+            if (catCrc != null && catCrc !== ds.fwCrc32) updates++;
+            loadJobs.push(assignToSlot(ds.slot, inst, false));
+          } else {
+            customCount++;
+            state.slots[ds.slot] = {
+              id: ds.id,
+              name: `${ds.name} (custom)`,
+              mode: ds.isQspiXip ? 'qspi' : 'sram',
+              fwBytes: null,
+              fwSize: ds.fwSize,
+              voicePcm: null,
+            };
+          }
+        }
+        await Promise.all(loadJobs);
+        renderMultiTouch();
+
+        const parts = [bootMsg, `${info.pack.slots.length} instruments on device`];
+        if (updates > 0) parts.push(`${updates} firmware update${updates > 1 ? 's' : ''} available`);
+        else parts.push('all catalog firmwares up to date');
+        if (customCount > 0) parts.push(`${customCount} custom .bin (re-select before flashing)`);
+        st.className = `mt-device-status status ${bootOk && updates === 0 ? 'ok' : 'warn'}`;
+        st.textContent = parts.join(' · ');
+      } catch (err) {
+        if (err?.name === 'NotFoundError') {
+          st.hidden = true;
+        } else {
+          st.className = 'mt-device-status status err';
+          st.textContent = err.message || 'Could not read Touch 2.';
+        }
+      }
     };
     q('#btnResetDefault').onclick = () => loadDefaultBanks();
 

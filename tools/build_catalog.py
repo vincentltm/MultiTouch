@@ -324,6 +324,7 @@ def main():
         "pack_base_address": "0x900C0000",
         "bootloader": {
             "bin": "multitouch_boot.bin",
+            "version": "2.1",
             "address": "0x08000000",
             "size": boot_bin.stat().st_size if boot_bin.exists() else 0,
         },

@@ -67,6 +67,46 @@
     targetU8.set(enc.subarray(0, n), offset);
   }
 
+  function readFixedAscii(u8, offset, maxLen) {
+    let end = offset;
+    const limit = offset + maxLen;
+    while (end < limit && u8[end] !== 0) end++;
+    return new TextDecoder().decode(u8.subarray(offset, end));
+  }
+
+  function parsePackHeader(buf) {
+    if (!buf || buf.byteLength < HEADER_SIZE) return null;
+    const u8 = new Uint8Array(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, HEADER_SIZE);
+    const dv = new DataView(u8.buffer, u8.byteOffset, HEADER_SIZE);
+    if (dv.getUint32(0, true) !== PACK_MAGIC) return null;
+    if (dv.getUint16(4, true) !== PACK_VERSION) return null;
+    if (dv.getUint8(6) !== NUM_BANKS || dv.getUint8(7) !== PADS_PER_BANK) return null;
+    const calc = crc32(u8.subarray(0, HEADER_SIZE - 4));
+    if (calc !== dv.getUint32(HEADER_SIZE - 4, true)) return null;
+
+    const slots = [];
+    for (let i = 0; i < NUM_SLOTS; i++) {
+      const base = HEADER_PREFIX_SIZE + i * SLOT_SIZE;
+      const flags = dv.getUint32(base + 0, true);
+      if ((flags & SLOT_FLAG_OCCUPIED) === 0) continue;
+      slots.push({
+        slot: i,
+        flags,
+        isQspiXip: (flags & SLOT_FLAG_QSPI_XIP) !== 0,
+        fwSize: dv.getUint32(base + 8, true),
+        fwCrc32: dv.getUint32(base + 12, true),
+        id: readFixedAscii(u8, base + 24, 24),
+        name: readFixedAscii(u8, base + 48, 32),
+      });
+    }
+    return {
+      defaultSlot: dv.getUint8(8),
+      packId: dv.getUint32(12, true),
+      totalBytes: dv.getUint32(16, true),
+      slots,
+    };
+  }
+
   function buildPackBinary({
     slots,
     defaultSlot = 0,
@@ -203,9 +243,7 @@
     return { bytes: out, packId, totalBytes };
   }
 
-  async function flashDfuTarget({ bytes, targetAddress, expectQspi, onStep, onProgress }) {
-    if (!navigator.usb) throw new Error('WebUSB requires Chrome or Edge.');
-    const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
+  async function openDfuInterfaces(usb) {
     const list = dfu.findDeviceDfuInterfaces(usb);
     if (list.some(i => i.name == null)) {
       const tmp = new dfu.Device(usb, list[0]);
@@ -219,13 +257,70 @@
         }
       }
     }
-    const qspiItf = list.find(i => /0x9000|0x9004/.test(i.name || ''));
-    const intItf  = list.find(i => /0x08000000/.test(i.name || ''));
+    return {
+      qspiItf: list.find(i => /0x9000|0x9004/.test(i.name || '')),
+      intItf:  list.find(i => /0x08000000/.test(i.name || '')),
+    };
+  }
+
+  async function readTransferSize(dev) {
+    let xferSize = 1024;
+    const conf = dfu.parseConfigurationDescriptor(await dev.readConfigurationDescriptor(0));
+    const func = conf.descriptors.find(x => x.bDescriptorType === 0x21 && 'bcdDFUVersion' in x);
+    if (func && func.wTransferSize) xferSize = func.wTransferSize;
+    return xferSize;
+  }
+
+  async function readDeviceInfo({ onStep } = {}) {
+    if (!navigator.usb) throw new Error('WebUSB requires Chrome or Edge.');
+    const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
+    const bootloaderVersion = `${usb.deviceVersionMajor}.${usb.deviceVersionMinor}`;
+    const { qspiItf } = await openDfuInterfaces(usb);
+    if (!qspiItf) {
+      return {
+        isMultiTouch: false,
+        product: usb.productName || 'STM32 DFU',
+        serial: usb.serialNumber || '',
+        bootloaderVersion: null,
+        hasPack: false,
+        pack: null,
+      };
+    }
+
+    const dev = new dfuse.Device(usb, qspiItf);
+    dev.logInfo = onStep || (() => {});
+    dev.logWarning = dev.logError = dev.logProgress = () => {};
+    dev.startAddress = ADDR_PACK_QSPI;
+    await dev.open();
+    try {
+      const xferSize = await readTransferSize(dev);
+      const st = await dev.getStatus();
+      if (st.state === dfu.dfuERROR) await dev.clearStatus();
+      const blob = await dev.do_upload(xferSize, HEADER_SIZE);
+      const buf = await blob.arrayBuffer();
+      const pack = parsePackHeader(buf);
+      return {
+        isMultiTouch: true,
+        product: usb.productName || 'MultiTouch Bootloader',
+        serial: usb.serialNumber || '',
+        bootloaderVersion,
+        hasPack: !!pack,
+        pack,
+      };
+    } finally {
+      try { await dev.close(); } catch (_) {}
+    }
+  }
+
+  async function flashDfuTarget({ bytes, targetAddress, expectQspi, onStep, onProgress }) {
+    if (!navigator.usb) throw new Error('WebUSB requires Chrome or Edge.');
+    const usb = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483, productId: 0xDF11 }] });
+    const { qspiItf, intItf } = await openDfuInterfaces(usb);
 
     let chosen = null;
     if (expectQspi) {
       if (!qspiItf) {
-        throw new Error('Device is in ROM DFU. Install bootloader first, or hold P10+P11 on Reset then hold P10 for 2s.');
+        throw new Error('Device is in Daisy ROM DFU. Install bootloader first, or hold P10 + P11 right after Reset.');
       }
       chosen = qspiItf;
     } else {
@@ -247,10 +342,7 @@
     dev.startAddress = targetAddress;
     await dev.open();
     try {
-      let xferSize = 1024;
-      const conf = dfu.parseConfigurationDescriptor(await dev.readConfigurationDescriptor(0));
-      const func = conf.descriptors.find(x => x.bDescriptorType === 0x21 && 'bcdDFUVersion' in x);
-      if (func && func.wTransferSize) xferSize = func.wTransferSize;
+      const xferSize = await readTransferSize(dev);
       const st = await dev.getStatus();
       if (st.state === dfu.dfuERROR) await dev.clearStatus();
       const rawBuf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -270,6 +362,8 @@
     NUM_SLOTS,
     HEADER_SIZE,
     classifyFirmware,
+    parsePackHeader,
+    readDeviceInfo,
     buildPackBinary,
     flashDfuTarget,
   };

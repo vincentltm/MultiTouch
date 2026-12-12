@@ -48,7 +48,7 @@ __ALIGN_BEGIN uint8_t g_dev_desc[USB_LEN_DEV_DESC] __ALIGN_END = {
     USB_MAX_EP0_SIZE,           // bMaxPacketSize
     LOBYTE(kDfuVid), HIBYTE(kDfuVid),
     LOBYTE(kDfuPid), HIBYTE(kDfuPid),
-    0x00, 0x02,                 // bcdDevice = 2.00
+    0x10, 0x02,                 // bcdDevice = 2.10 (v2.1)
     USBD_IDX_MFC_STR,
     USBD_IDX_PRODUCT_STR,
     USBD_IDX_SERIAL_STR,
