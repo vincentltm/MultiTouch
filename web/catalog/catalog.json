@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:09:16Z",
+  "generated_at": "2026-12-12T02:20:05Z",
   "pack_base_address": "0x900C0000",
   "bootloader": {
     "bin": "multitouch_boot.bin",
@@ -69,19 +69,19 @@
         "bass"
       ],
       "commit_sha": "df9b4a037721f5af4b307c2f906086141d9befaf",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/touchbass.wav",
       "voice_pcm": "catalog/voices/touchbass.pcm",
       "voice_bytes": 44656,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/touchbass.bin",
       "firmware_size": 76056,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300118E9",
-      "crc32": "0xB4D36E7B",
-      "sha256": "46339cee94cedeeae4fcb65a0ead7d764572ed8fc3c86ec9a0c1b711afd02025"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x900498E9",
+      "crc32": "0xC9C78B3C",
+      "sha256": "4c24f4fdea24dff4ac3bf46eca70e231d45bfe6665f3c633bd45fb0c7974a710"
     },
     {
       "id": "touchstring",
@@ -99,19 +99,19 @@
         "strings"
       ],
       "commit_sha": "a8e6e702ad57f314a3a9030bc62b4346ba0a087a",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/touchstring.wav",
       "voice_pcm": "catalog/voices/touchstring.pcm",
       "voice_bytes": 45262,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/touchstring.bin",
       "firmware_size": 79624,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x30011859",
-      "crc32": "0xD158B4D4",
-      "sha256": "3554be8d673921c5ce2ff4f846618bc8f4311c87b3a1d1a0ffcb5bba2e304ad4"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x90049859",
+      "crc32": "0xE657D95F",
+      "sha256": "8ea4e26b5009e6a53bc21ad5a38e826fa4ebfe51e54c5219c7df181178b89179"
     },
     {
       "id": "audreytouch",
@@ -130,19 +130,19 @@
         "fx"
       ],
       "commit_sha": "80e097e09fd1662a69707043f56eddcce9b8e1e0",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/audreytouch.wav",
       "voice_pcm": "catalog/voices/audreytouch.pcm",
       "voice_bytes": 50936,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/audreytouch.bin",
       "firmware_size": 83136,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300131F5",
-      "crc32": "0x34152499",
-      "sha256": "2a88d437a95c022ca5244fdc7c7cf72612d24202b00131bc00e5c49708caced9"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x9004B1F5",
+      "crc32": "0x04134BF8",
+      "sha256": "fe9946c1d55d64be3fdbc17d12b8b5f4f98a71e18a4ee1bb971ef73effd4563c"
     },
     {
       "id": "degenerator",
@@ -285,19 +285,19 @@
         "midi"
       ],
       "commit_sha": "0c5d4f986809bdc530d76a079143556ba70cfda1",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/touchpulsar.wav",
       "voice_pcm": "catalog/voices/touchpulsar.pcm",
       "voice_bytes": 47008,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/touchpulsar.bin",
       "firmware_size": 71704,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300118B9",
-      "crc32": "0x223D57C5",
-      "sha256": "2086505566401b2e8fd8d91d8912e3e7db7fbb85e98f41f24921759f8b68cf3b"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x900498B9",
+      "crc32": "0x68E36A68",
+      "sha256": "3739b6ddb3490f2248cc8a78ec831728c78fc212da385b6bede8e26a568d5c62"
     },
     {
       "id": "touchspore",
@@ -315,7 +315,7 @@
         "ambient"
       ],
       "commit_sha": "124053e11d4a7e4e7ee3eb5fe4d0b4d8129bdf4e",
-      "built_at": "2026-12-08T00:13:37Z",
+      "built_at": "2026-12-12T02:20:05Z",
       "expected_mode": "sram",
       "voice_wav": "catalog/voices/touchspore.wav",
       "voice_pcm": "catalog/voices/touchspore.pcm",
@@ -327,7 +327,10 @@
       "exec_region": "RAM_D2",
       "reset_handler": "0x300132ED",
       "crc32": "0xDA9C4BE6",
-      "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9"
+      "sha256": "f01b3bb5416f4ca209ac9c7be46ee5e32871308b61bee5836eee1427b43eafd9",
+      "solo_bin": "catalog/firmware/touchspore_solo.bin",
+      "solo_size": 82736,
+      "solo_address": "0x08000000"
     },
     {
       "id": "touchvink",
@@ -405,19 +408,19 @@
         "sampler"
       ],
       "commit_sha": "f93388fce573874d8879de184adedf92be13691b",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/clessidra.wav",
       "voice_pcm": "catalog/voices/clessidra.pcm",
       "voice_bytes": 35026,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/clessidra.bin",
       "firmware_size": 70772,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300112C5",
-      "crc32": "0xF494C15E",
-      "sha256": "ddb3a1fcfd20b2e7a07169cc81de19b09cd6381f657d6c306b38207a0186579f"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x900492C5",
+      "crc32": "0xAF68324F",
+      "sha256": "4a8543cb4b0f49f582118aed242ae8acb83818116b9328042a4547a98a8397cd"
     },
     {
       "id": "touchbends",
@@ -528,19 +531,19 @@
         "ambient"
       ],
       "commit_sha": "9ac668108d1136fd6f9c18a83577f751077d3a7e",
-      "built_at": "2026-12-08T00:13:37Z",
-      "expected_mode": "sram",
+      "built_at": "2026-12-12T02:20:05Z",
+      "expected_mode": "qspi",
       "voice_wav": "catalog/voices/glor-na-si.wav",
       "voice_pcm": "catalog/voices/glor-na-si.pcm",
       "voice_bytes": 55786,
       "firmware_ready": true,
       "firmware_bin": "catalog/firmware/glor-na-si.bin",
       "firmware_size": 70388,
-      "firmware_kind": "sram",
-      "exec_region": "RAM_D2",
-      "reset_handler": "0x300107D1",
-      "crc32": "0x0DF00413",
-      "sha256": "90565cbeab0114806c9cf4b0185bc2209969766e1c3c4ed5cda541825a0c9fb9"
+      "firmware_kind": "qspi",
+      "exec_region": "QSPI",
+      "reset_handler": "0x900487D1",
+      "crc32": "0x3D4A1298",
+      "sha256": "5e047be8cd0c0d2d825282680cd5900843d43b6b110aab4ea085add87fa66749"
     },
     {
       "id": "touchtape",

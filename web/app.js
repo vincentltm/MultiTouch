@@ -264,8 +264,10 @@
   function makeCard(inst) {
     const li = document.createElement('li');
     li.className = 'card';
-    const authorHtml = inst.author?.url
-      ? `<a href="${esc(inst.author.url)}" target="_blank" rel="noopener noreferrer">${esc(inst.author.name)}</a>`
+    const authorUrl = inst.author?.url || '';
+    const hasManualSite = authorUrl && !/^https?:\/\/(github\.com|codeberg\.org)\/[^/]+\/?$/i.test(authorUrl);
+    const authorHtml = authorUrl
+      ? `<a href="${esc(authorUrl)}" target="_blank" rel="noopener noreferrer">${esc(inst.author.name)}</a>`
       : esc(inst.author?.name || '');
 
     li.innerHTML = `
@@ -275,6 +277,8 @@
       <ul class="tags">${(inst.tags || []).map(t => `<li>${esc(tagLabel(t))}</li>`).join('')}</ul>
       <div class="flash-row">
         <button type="button" class="btn-outline btn-flash btn-solo">Upload to device</button>
+        <a class="btn-outline btn-flash" href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        ${hasManualSite ? `<a class="btn-outline btn-flash" href="${esc(authorUrl)}" target="_blank" rel="noopener noreferrer">Manual ↗</a>` : ''}
       </div>
     `;
     li.querySelector('.btn-solo').onclick = () => openSoloDialog(inst);
@@ -344,18 +348,18 @@
 
   async function openSoloDialog(inst) {
     state.soloInst = inst;
-    const isRamD2 = inst.exec_region === 'RAM_D2';
     q('#dlgTitle').textContent = `Upload to device · ${inst.name}`;
     q('#dlgMultiBody').hidden = true;
     q('#dlgSoloBody').hidden = false;
     q('#statusSolo').textContent = '';
-    q('#btnFlashSolo').disabled = isRamD2;
-    if (isRamD2) {
+    q('#btnFlashSolo').disabled = false;
+    const repoLink = `<a href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">GitHub &amp; manual ↗</a>`;
+    if (inst.solo_bin) {
       q('#soloDesc').innerHTML =
-        `${esc(inst.name)} uses extended memory, so it requires the <strong>MultiTouch Bootloader</strong> below instead of Daisy's single-instrument bootloader.`;
+        `Flashes <strong>${esc(inst.name)}</strong> to internal flash. Hold <strong>BOOT</strong> on the Daisy Seed, tap <strong>RESET</strong>, release <strong>BOOT</strong>, then click <strong>Connect and flash</strong>. <em>(Replaces any installed bootloader.)</em> · ${repoLink}`;
     } else {
       q('#soloDesc').innerHTML =
-        `Flashes <strong>${esc(inst.name)}</strong> on its own. Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>.`;
+        `Flashes <strong>${esc(inst.name)}</strong> on its own via the standard Daisy Bootloader. Tap <strong>RESET</strong> on the Daisy Seed, press <strong>BOOT</strong> while the LED pulses, then click <strong>Connect and flash</strong>. · ${repoLink}`;
     }
     q('#flashDialog').showModal();
   }
@@ -592,19 +596,27 @@
       if (!inst) return;
       st.className = 'status';
       try {
-        const { fwBytes, info } = await loadAssets(inst);
-        if (info.region === 'RAM_D2') {
-          throw new Error(`${inst.name} needs MultiTouch Bootloader — pick a pad below and click Install Firmwares.`);
-        }
         bar.hidden = false; bar.value = 0;
-        await TMLPacker.flashDfuTarget({
-          bytes: fwBytes,
-          targetAddress: TMLPacker.ADDR_QSPI_SOLO,
-          expectQspi: true,
-          disallowMultiTouch: true,
-          onStep: (t) => { st.textContent = t; },
-          onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
-        });
+        if (inst.solo_bin) {
+          const soloBytes = await fetchBuf(inst.solo_bin);
+          await TMLPacker.flashDfuTarget({
+            bytes: soloBytes,
+            targetAddress: TMLPacker.ADDR_INTERNAL,
+            expectQspi: false,
+            onStep: (t) => { st.textContent = t; },
+            onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
+          });
+        } else {
+          const { fwBytes } = await loadAssets(inst);
+          await TMLPacker.flashDfuTarget({
+            bytes: fwBytes,
+            targetAddress: TMLPacker.ADDR_QSPI_SOLO,
+            expectQspi: true,
+            disallowMultiTouch: true,
+            onStep: (t) => { st.textContent = t; },
+            onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
+          });
+        }
         st.className = 'status ok';
         st.textContent = `Flashed ${inst.name}.`;
       } catch (err) {

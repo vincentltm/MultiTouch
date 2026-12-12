@@ -111,6 +111,7 @@ def compile_repo(
     shared_daisysp: Path | None,
     gcc_path: str | None,
     target_sha: str = "",
+    app_type_override: str = "",
 ) -> bytes:
     b = inst["build"]
     slug = inst["id"]
@@ -164,7 +165,9 @@ def compile_repo(
 
     env = make_env_with_python_shim(work_dir)
     kind = b["kind"]
-    if kind == "make_sram":
+    if app_type_override:
+        subprocess.run(make_args + [f"APP_TYPE={app_type_override}"], env=env, check=True)
+    elif kind == "make_sram":
         res = subprocess.run(make_args + ["APP_TYPE=BOOT_SRAM"], env=env)
         if res.returncode != 0:
             # Stock STM32H750IB_sram.lds places .bss in 128 KB DTCMRAM; retry with
@@ -258,6 +261,12 @@ def main():
                         inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path, target_sha=remote_sha
                     )
                 bin_path.write_bytes(data)
+                if b.get("solo_boot_none"):
+                    solo_data = compile_repo(
+                        inst, by_id, work_dir, tools_dir, shared_libdaisy, shared_daisysp, gcc_path,
+                        target_sha=remote_sha, app_type_override="BOOT_NONE",
+                    )
+                    (fw_dir / f"{slug}_solo.bin").write_bytes(solo_data)
                 build_state[slug] = {"commit_sha": remote_sha, "built_at": now_iso}
             except Exception as exc:
                 print(f"  WARN: could not build {slug}: {exc}")
@@ -299,6 +308,11 @@ def main():
                 "crc32": f"0x{crc:08X}",
                 "sha256": sha,
             })
+            solo_path = fw_dir / f"{slug}_solo.bin"
+            if solo_path.exists():
+                entry["solo_bin"] = f"catalog/firmware/{slug}_solo.bin"
+                entry["solo_size"] = solo_path.stat().st_size
+                entry["solo_address"] = "0x08000000"
             short_sha = cur_sha[:7] if cur_sha else "local"
             print(f"  [ready] {slug:15s} | {region_label:6s} | {len(raw)/1024:6.1f} KB | entry=0x{reset:08X} | @{short_sha}")
 
