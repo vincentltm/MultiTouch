@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch 2: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="site-header">
@@ -55,9 +55,7 @@
             <p class="lead">Switch between Touch 2 instruments across Switch A's three banks directly on the device, without needing to flash a new one.</p>
           </div>
           <div class="mt-controls">
-            <button type="button" class="btn-outline" id="btnCheckDevice">Check Device</button>
-            <button type="button" class="btn-outline" id="btnClearAll">Clear All</button>
-            <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
+            <button type="button" class="btn-outline" id="btnCheckDevice">Connect</button>
             <button type="button" class="btn-outline" id="btnDownloadPack">Download Pack</button>
             <button type="button" class="btn-solid" id="btnFlashMulti">Install Bootloader</button>
           </div>
@@ -74,7 +72,7 @@
           </div>
           <div class="mt-step">
             <h3>3. Check &amp; update</h3>
-            <p>To update your selection of firmwares: open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Check Device</strong> to inspect versions or <strong>Install Bootloader</strong> to flash right away.</p>
+            <p>To update your selection of firmwares: open the voice menu (<strong>P10 + P11</strong>) with USB connected, then click <strong>Connect</strong> to see installed versions or <strong>Install Bootloader</strong> to flash right away.</p>
           </div>
         </div>
 
@@ -82,7 +80,11 @@
 
         <div class="mt-banks">
           <div class="tabs" id="bankTabs" role="group" aria-label="Switch A Banks"></div>
-          <span class="mt-meta" id="mtSummary">Loading…</span>
+          <div class="mt-pad-actions">
+            <span class="mt-meta" id="mtSummary">Loading…</span>
+            <button type="button" class="btn-outline" id="btnResetDefault">Load Defaults</button>
+            <button type="button" class="btn-outline" id="btnClearAll">Clear All</button>
+          </div>
         </div>
 
         <div class="mt-pads" id="mtPads"></div>
@@ -170,9 +172,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js"></script>
-  <script src="vendor/webdfu/dfuse.js"></script>
-  <script src="packer.js"></script>
-  <script src="app.js"></script>
+  <script src="vendor/webdfu/dfu.js?v=2"></script>
+  <script src="vendor/webdfu/dfuse.js?v=2"></script>
+  <script src="packer.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

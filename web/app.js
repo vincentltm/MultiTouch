@@ -8,9 +8,8 @@
     { idx: 2, letter: 'C', label: 'Bank C · Residency (Down)' },
   ];
 
-  // Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01/RST second-last, P02)
+  // Fill order: Middle row (P03..P07) -> Bottom row (P08..P09) -> Top row (P00, P01 second-last, P02)
   const PAD_FILL_ORDER = [3, 4, 5, 6, 7, 8, 9, 0, 1, 2];
-  const PAD_LABELS = ['MIX', 'RST', 'CLK', 'OSC', 'FLT', 'GND', 'DLY', 'VCC', 'AMP', 'FBK'];
 
   const COLLECTIONS = [
     { id: 'official',  title: 'Official Synthux', lead: 'Official Synthux Academy instruments for Simple Touch 2.' },
@@ -175,7 +174,7 @@
       div.setAttribute('role', 'button');
       div.innerHTML = `
         <div class="mt-pad-top">
-          <span>P0${pad} · ${PAD_LABELS[pad]}${state.defaultSlot === idx && s ? ' · DEF' : ''}${hasUpdate ? ' · UPD' : ''}</span>
+          <span>P0${pad}${state.defaultSlot === idx && s ? ' · DEF' : ''}${hasUpdate ? ' · UPD' : ''}</span>
           ${s ? `<button type="button" class="mt-pad-clear" title="Clear pad (no firmware)">×</button>` : ''}
         </div>
         <div class="mt-pad-name">${s ? esc(s.name) : 'Empty'}</div>
@@ -365,7 +364,7 @@
     if (!state.catalog) return;
     state.pickerSlot = gSlot(bankIdx, pad);
     const current = state.slots[state.pickerSlot];
-    q('#padDlgTitle').textContent = `Bank ${BANKS[bankIdx].letter} · P0${pad} (${PAD_LABELS[pad]})`;
+    q('#padDlgTitle').textContent = `Bank ${BANKS[bankIdx].letter} · P0${pad}`;
     q('#padDlgStatus').textContent = '';
 
     const wrap = q('#padPickerList');
