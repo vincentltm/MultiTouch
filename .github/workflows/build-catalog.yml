@@ -42,8 +42,8 @@ jobs:
       - name: Generate Spoken 24 kHz Voice Clips
         run: python3 tools/generate_voice_clips.py --missing
 
-      - name: Compile All Official & Community Instruments (BOOT_SRAM / RAM_D2 / BOOT_QSPI)
-        run: python3 tools/build_catalog.py --all --gcc-path ""
+      - name: Compile MultiTouch Firmwares & Fetch Author Solo Releases
+        run: python3 tools/build_catalog.py --all --fetch-solo --gcc-path ""
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -77,8 +77,8 @@
     "solo_url": "https://github.com/hudsonkwantes/TouchPing/releases/download/v1.0/touchping.bin"
   },
   "touchbends": {
-    "commit_sha": "922cb36df70fa7eaed4439e7374501db69cbe8d4",
-    "built_at": "2026-12-12T02:25:14Z",
+    "commit_sha": "608c9e223b73133bfe9e9def74e0aeb343a678e3",
+    "built_at": "2026-12-12T02:43:37Z",
     "solo_version": "v0.10.0",
     "solo_filename": "touchbends.bin",
     "solo_url": "https://github.com/vincentltm/TouchBends/releases/download/v0.10.0/touchbends.bin"

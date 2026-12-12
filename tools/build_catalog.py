@@ -266,7 +266,9 @@ def main():
         if args.all or (slug in target_ids):
             needs_build = True
         elif args.update:
-            if not bin_path.exists():
+            if b["kind"] == "external_platform":
+                needs_build = False
+            elif not bin_path.exists():
                 needs_build = True
             elif remote_sha and prev_state.get("commit_sha") and prev_state.get("commit_sha") != remote_sha:
                 print(f"[updated] {slug} upstream changed ({prev_state['commit_sha'][:7]} -> {remote_sha[:7]})")
@@ -276,7 +278,7 @@ def main():
                 if remote_sha and not prev_state.get("commit_sha"):
                     build_state[slug] = {"commit_sha": remote_sha, "built_at": now_iso}
 
-        if needs_build and not args.skip_compile:
+        if needs_build and not args.skip_compile and b["kind"] != "external_platform":
             try:
                 if b["kind"] == "prebuilt_qspi":
                     print(f"[fetch]   {slug} <- {b['binary_url']}")
@@ -313,6 +315,7 @@ def main():
             "id": slug,
             "name": inst["name"],
             "spoken": inst.get("spoken") or inst["name"],
+            "platform": inst.get("platform", "touch"),
             "collection": inst["collection"],
             "author": inst["author"],
             "description": inst["description"],
@@ -379,7 +382,7 @@ def main():
         "pack_base_address": "0x900C0000",
         "bootloader": {
             "bin": "multitouch_boot.bin",
-            "version": "2.1",
+            "version": "2.2",
             "address": "0x08000000",
             "size": boot_bin.stat().st_size if boot_bin.exists() else 0,
         },

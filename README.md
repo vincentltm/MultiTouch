@@ -1,74 +1,56 @@
-# MultiTouch · 3-Bank (30-Slot) Multi-Loader & Web Packer for Synthux Touch 2
+# MultiTouch · 3-Bank Multi-Firmware Bootloader & Web Flasher for Synthux Touch II
 
-**MultiTouch** is a zero-modification multi-firmware bootloader (`41.7 KB` in internal flash) and `community-instruments`-styled Static Web Packer for the **Synthux Touch 2** (Daisy Seed).
-
-Hold **`P10 + P11`** across Reset to open an eyes-free **Spoken Boot Menu**: flip **Switch A** (*Up / Center / Down*) to select **Bank 1, Bank 2, or Bank 3** (30 slots total — enough to hold all 19 official & community Touch 2 instruments at once with 11 slots to spare!), tap **`P00`–`P09`** to hear each slot's prerecorded spoken name, tap **`P11` (Top-Right)** to boot it, or hold **`P10` (Top-Left)** for 2 seconds to enter USB QSPI Update Mode.
+**MultiTouch** combines a `Synthux-Academy/community-instruments` project directory (with solo author-release flashing) and an optional **MultiTouch Bootloader** (`~43 KB` in internal flash) that stores up to 30 Touch II firmwares across the **Left Switch** (`Bank A / B / C`) with spoken voice prompts — no firmware source modifications needed.
 
 ---
 
-## 1. Hardware Controls
+## 1. Hardware Controls (MultiTouch Bootloader v2.2)
 
 | Context | Gesture | Action |
 | :--- | :--- | :--- |
-| **Power-On / Reset** | Normal (no combo) | Boots last-selected instrument in ~5 ms (independent of Switch A/B position) |
-| **Power-On / Reset** | Hold **`P10 + P11`** | Enters **Spoken Boot Menu** (*"Select instrument"*) |
-| **In Boot Menu** | Flip **Switch A** (`Up / Center / Down`) | Selects **Bank 1 / Bank 2 / Bank 3** (`3 × 10 = 30 slots`) and speaks *"Bank 1–3"* |
-| **In Boot Menu** | Tap **`P00` – `P09`** | Selects slot in active bank and speaks its prerecorded instrument name |
-| **In Boot Menu** | Tap **`P11`** *(or hold slot pad 1.3s)* | Saves slot (`0..29`) to wear-leveled QSPI journal & reboots cleanly into instrument |
-| **In Boot Menu** | Hold **`P10`** (1.8s) | Speaks *"Update mode"* and enters **USB QSPI DFU Mode** (`0483:df11`) |
-| **In DFU Mode** | Tap **`P11`** | Exits DFU Mode back to the active instrument |
+| **Power-On / Reset** | Normal | Boots your last-selected instrument in ~5 ms (independent of switch position) |
+| **Power-On / Reset** | Hold **`P10 + P11`** (during Reset or within 1s LED cue) | Opens the **Voice Menu** (*"Select instrument"*, then speaks current active firmware) |
+| **In Voice Menu** | Flip **Left Switch** (`Up / Center / Down`) | Selects **Bank A (Official) / Bank B (Residency) / Bank C (Community)** |
+| **In Voice Menu** | Tap **`P00` – `P09`** | Previews and speaks the instrument assigned to that pad (center row `P03..P07` fills first) |
+| **In Voice Menu** | Tap **`P11`** *(or hold slot pad 1.3s)* | Announces the instrument, saves it to the QSPI journal, and reboots into it |
+| **In Voice Menu (USB)** | Automatic (or hold **`P10`** 1.8s) | USB DFU (`0483:df11`, `MULTITOUCH-2`) is live in the voice menu for **Connect** / **Install Firmwares** |
+| **In DFU Mode** | Tap **`P11`** | Exits DFU Mode back into the active instrument |
 
 ---
 
-## 2. QSPI Flash Memory Map (8 MB `IS25LP064A`)
-
-Designed so **all 19 official & community Touch 2 instruments** coexist without clobbering any firmware's preset/calibration storage:
+## 2. QSPI Flash Memory Map (8 MB `IS25LP064A` on Synthux Touch II)
 
 | Physical Offset | Mapped Address | Size | Purpose |
 | :--- | :--- | :--- | :--- |
-| *(Internal Flash)* | `0x08000000` | `128 KB` | **`multitouch_boot.bin`** (`40.4 KB` used) |
-| `0x000000`–`0x03EFFF` | `0x90000000` | `252 KB` | **Untouched** (safe for user `PersistentStorage` at offset `0`) |
+| *(Internal Flash)* | `0x08000000` | `128 KB` | **`multitouch_boot.bin`** (`~43 KB` used) |
+| `0x000000`–`0x03DFFF` | `0x90000000` | `248 KB` | **Untouched** (safe for user `PersistentStorage` at offset `0`) |
+| `0x03E000`–`0x03EFFF` | `0x9003E000` | `4 KB` | **MPR121 Idle Calibration & Bootloader Version Stamp** |
 | `0x03F000`–`0x03FFFF` | `0x9003F000` | `4 KB` | **Wear-Leveled Active-Slot Journal** (1,024 switches per sector erase) |
-| `0x040000`–`0x0BFFFF` | `0x90040000` | `512 KB` | **Active `BOOT_QSPI` XIP Staging Window** (`Terrarium`, `TribalTouch`, `TouchPlaited`) |
-| `0x0C0000`–`0x7CFFFF` | `0x900C0000` | `7,232 KB` | **Contiguous Pack Image** (`PackHeader` + 24 kHz voice clips + up to 10 firmwares) |
-| `0x7D0000`–`0x7FFFFF` | `0x907D0000` | `192 KB` | **Untouched** (`TouchPlaited` journal at `0x7E0000`, `TouchSpore` at `0x7F0000`, STM32H7 QSPI prefetch guard) |
+| `0x040000`–`0x0BFFFF` | `0x90040000` | `512 KB` | **Active `BOOT_QSPI` XIP Staging Window** |
+| `0x0C0000`–`0x7CFFFF` | `0x900C0000` | `7,232 KB` | **Contiguous 3-Bank Pack Image** (`PackHeader` + 24 kHz voice clips + up to 30 firmwares) |
+| `0x7D0000`–`0x7FFFFF` | `0x907D0000` | `192 KB` | **Untouched** (`TouchPlaited` journal at `0x7E0000`, `TouchSpore` at `0x7F0000`, STM32H7 prefetch guard) |
 
 ---
 
 ## 3. Repository Structure
 
-* [`common/pack_format.h`](./common/pack_format.h) — Shared binary struct definitions (`PackHeader`, `SlotEntry`, IEEE CRC-32, journal encoding).
+* [`common/pack_format.h`](./common/pack_format.h) — Binary `PackHeader` (2,468 B), `SlotEntry`, IEEE CRC-32, and journal helpers.
 * [`bootloader/`](./bootloader/) — STM32H750 C++17 `libDaisy` bootloader (`main.cpp`, `usb_dfu_qspi.cpp`, `Makefile`).
-* [`tools/instruments_manifest.json`](./tools/instruments_manifest.json) — All 19 official + `community-instruments` Touch 2 definitions.
-* [`tools/generate_voice_clips.py`](./tools/generate_voice_clips.py) — Renders normalized 24 kHz 16-bit mono `.wav` + `.pcm` spoken names.
-* [`tools/build_catalog.py`](./tools/build_catalog.py) — Clones & compiles `BOOT_SRAM` / `BOOT_QSPI` firmwares and writes `web/catalog/catalog.json`.
-* [`tools/pack_cli.py`](./tools/pack_cli.py) — Command-line 10-slot QSPI pack builder & binary verifier.
-* [`web/`](./web/) — Static Web Packer UI with interactive Touch 2 pad layout, voice auditioning, custom `.bin`/`.wav` drop-in, and 2-step WebUSB DFU flashing.
-* [`.github/workflows/build-catalog.yml`](./.github/workflows/build-catalog.yml) — Automated GitHub Actions build + GitHub Pages deployment.
+* [`tools/instruments_manifest.json`](./tools/instruments_manifest.json) — Official Synthux + synced `community-instruments` definitions.
+* [`tools/generate_voice_clips.py`](./tools/generate_voice_clips.py) — Renders normalized 24 kHz mono `.wav` + `.pcm` voice prompts (`edge-tts` `en-US-AvaMultilingualNeural`, with `say`/`espeak-ng` fallbacks).
+* [`tools/build_catalog.py`](./tools/build_catalog.py) — Builds MultiTouch-compatible binaries (`BOOT_SRAM` / `RAM_D2` / `BOOT_QSPI`) and fetches untouched upstream author solo releases (`*_solo.bin`), writing `web/catalog/catalog.json`.
+* [`tools/pack_cli.py`](./tools/pack_cli.py) — CLI 3-bank QSPI pack builder & verifier (byte-for-byte parity with `web/packer.js`).
+* [`web/`](./web/) — Integrated `community-instruments` catalog + WebDFU solo flasher + MultiTouch Bootloader configurator.
+* [`.github/workflows/build-catalog.yml`](./.github/workflows/build-catalog.yml) — Automated weekly CI sync, firmware build, and GitHub Pages deploy.
 
 ---
 
-## 4. Easy Updates (`make update`)
-
-Whenever new Touch 2 projects are added to [`Synthux-Academy/community-instruments`](https://github.com/Synthux-Academy/community-instruments) or authors push updates to existing repositories, run **one command**:
+## 4. Commands (`make update`, `make pack`, `make serve`)
 
 ```bash
-make update
-```
-
-What `make update` does automatically:
-1. **Rebuilds `multitouch_boot.bin`** if any bootloader source changed.
-2. **Syncs [`tools/instruments_manifest.json`](./tools/instruments_manifest.json)** against the live `Synthux-Academy/community-instruments` GitHub API (auto-detecting the Makefile / prebuilt `.bin` setup for any brand-new community submission while preserving custom pronunciations & official Synthux entries).
-3. **Renders missing 24 kHz spoken voice clips** (`--missing` skips existing clips).
-4. **Checks every repo's live `HEAD` commit SHA via `git ls-remote`** against `web/catalog/build_state.json` — skipping unchanged instruments in `< 0.3s` and recompiling only newly added or updated repositories!
-
-*(On GitHub Pages, [`.github/workflows/build-catalog.yml`](./.github/workflows/build-catalog.yml) also runs this sync automatically every Monday morning via cron, or on demand via the **Run workflow** button.)*
-
-### Local Server & CLI Flashing
-
-```bash
-# Serve the Static Web Packer locally (open http://localhost:8080 in Chrome/Edge for WebUSB)
-make serve
+make update   # Rebuild bootloader, sync community-instruments, render missing voices, update changed repos + solo releases
+make pack     # Pack Bank A/B/C into build/multitouch_pack.bin & verify
+make serve    # Serve web/ locally on http://localhost:8080 (open in Chrome/Edge for WebUSB)
 ```
 
 ### Flashing via `dfu-util` (Terminal Alternative)
@@ -77,7 +59,7 @@ make serve
 # Step 1 (once, in ST ROM DFU mode: hold Daisy BOOT + tap RESET):
 dfu-util -a 0 -s 0x08000000:leave -D web/multitouch_boot.bin -d ,0483:df11
 
-# Step 2 (pack 10 slots via CLI & flash to QSPI at 0x900C0000):
+# Step 2 (reboots straight into Update Mode after Step 1, or hold P10 + P11 on Reset):
 make pack
 dfu-util -a 0 -s 0x900C0000:leave -D build/multitouch_pack.bin -d ,0483:df11
 ```

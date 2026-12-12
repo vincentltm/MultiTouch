@@ -269,19 +269,22 @@
     const authorHtml = authorUrl
       ? `<a href="${esc(authorUrl)}" target="_blank" rel="noopener noreferrer">${esc(inst.author.name)}</a>`
       : esc(inst.author?.name || '');
+    const canSolo = Boolean(inst.solo_bin || inst.firmware_ready);
+    const platBadge = inst.platform && inst.platform !== 'touch' ? `<span class="badge">${esc(inst.platform)}</span>` : '';
 
     li.innerHTML = `
-      <h3 class="card-title"><a class="card-link" href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">${esc(inst.name)}</a></h3>
+      <h3 class="card-title"><a class="card-link" href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">${esc(inst.name)}</a>${platBadge}</h3>
       <p class="card-creator">${authorHtml}</p>
       <p class="card-desc">${esc(inst.description)}</p>
       <ul class="tags">${(inst.tags || []).map(t => `<li>${esc(tagLabel(t))}</li>`).join('')}</ul>
       <div class="flash-row">
-        <button type="button" class="btn-outline btn-flash btn-solo">Upload to device</button>
+        ${canSolo ? `<button type="button" class="btn-outline btn-flash btn-solo">Upload to device</button>` : ''}
         <a class="btn-outline btn-flash" href="${esc(inst.repo)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
         ${hasManualSite ? `<a class="btn-outline btn-flash" href="${esc(authorUrl)}" target="_blank" rel="noopener noreferrer">Manual ↗</a>` : ''}
       </div>
     `;
-    li.querySelector('.btn-solo').onclick = () => openSoloDialog(inst);
+    const soloBtn = li.querySelector('.btn-solo');
+    if (soloBtn) soloBtn.onclick = () => openSoloDialog(inst);
     return li;
   }
 
@@ -336,7 +339,7 @@
     q('#dlgSoloBody').hidden = true;
     q('#statusBoot').textContent = '';
     q('#statusPack').textContent = '';
-    const latestBoot = state.catalog?.bootloader?.version || '2.1';
+    const latestBoot = state.catalog?.bootloader?.version || '2.2';
     if (state.deviceBootVersion) {
       q('#dlgBootVerNote').textContent = state.deviceBootVersion === latestBoot
         ? `— v${state.deviceBootVersion} installed (up to date)`
@@ -436,7 +439,7 @@
           st.textContent = 'Daisy Seed ROM Bootloader detected — click Install MultiTouch Bootloader to set up.';
           return;
         }
-        const latestBoot = state.catalog?.bootloader?.version || '2.1';
+        const latestBoot = state.catalog?.bootloader?.version || '2.2';
         state.deviceBootVersion = info.bootloaderVersion;
         state.deviceSlots.fill(null);
         const bootOk = info.bootloaderVersion === latestBoot;
@@ -583,7 +586,7 @@
           onProgress: (d, tot) => { if (tot) bar.value = d / tot; },
         });
         st.className = 'status ok';
-        st.textContent = 'MultiTouch Bootloader installed. If Touch II already had firmwares loaded, tap RESET + P10/P11 (within 1s) for the voice menu, then click Install Firmwares below.';
+        st.textContent = 'MultiTouch Bootloader installed. Wait a moment for Update Mode, then click Install Firmwares below.';
       } catch (err) {
         if (err?.name !== 'NotFoundError') { st.className = 'status err'; st.textContent = err.message; }
       } finally { bar.hidden = true; }

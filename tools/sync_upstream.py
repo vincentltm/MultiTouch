@@ -110,14 +110,16 @@ def main():
 
     for item in sorted(json_files, key=lambda x: x["name"]):
         proj = fetch_json(item["download_url"])
-        if proj.get("platform") != "touch":
-            continue
         pid = proj["id"]
+        platform = proj.get("platform", "touch")
         target_col = "residency" if pid in residency_set else "community"
 
         if pid in by_id:
             cur = by_id[pid]
             changed = False
+            if cur.get("platform") != platform:
+                cur["platform"] = platform
+                changed = True
             if cur.get("collection") != "official" and cur.get("collection") != target_col:
                 cur["collection"] = target_col
                 changed = True
@@ -133,12 +135,13 @@ def main():
             else:
                 unchanged += 1
         else:
-            print(f"  + New upstream Touch instrument discovered: {pid} ({proj['name']})")
-            build_cfg = auto_detect_build_config(proj["repo"])
+            print(f"  + New upstream instrument discovered: {pid} ({proj['name']}, platform={platform})")
+            build_cfg = auto_detect_build_config(proj["repo"]) if platform == "touch" else {"kind": "external_platform"}
             by_id[pid] = {
                 "id": pid,
                 "name": proj["name"],
                 "spoken": humanize_spoken(proj["name"]),
+                "platform": platform,
                 "collection": target_col,
                 "author": proj["author"],
                 "description": proj["description"],
@@ -148,11 +151,11 @@ def main():
             }
             added.append(pid)
 
-    # Order: Official (Bank 1), Community sorted by id (Bank 2), Residency in collections.json order (Bank 3)
+    # Order: Official (Bank A), Residency in collections.json order (Bank B), Community sorted by id (Bank C)
     community_ids = sorted(k for k, v in by_id.items() if v.get("collection") == "community")
     res_present = [k for k in residency_order if k in by_id and by_id[k].get("collection") == "residency"]
     res_extra = sorted(k for k, v in by_id.items() if v.get("collection") == "residency" and k not in res_present)
-    ordered_ids = official_order + community_ids + res_present + res_extra
+    ordered_ids = official_order + res_present + res_extra + community_ids
     if [inst["id"] for inst in manifest["instruments"]] != ordered_ids:
         updated.append("_order")
     manifest["instruments"] = [by_id[k] for k in ordered_ids]

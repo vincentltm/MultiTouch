@@ -6,7 +6,7 @@
   <title>Synthux Community Projects · MultiTouch Bootloader</title>
   <meta name="description" content="Firmware for Synthux Touch II: flash individual instruments or switch between them directly on your device with MultiTouch Bootloader.">
   <link rel="stylesheet" href="https://use.typekit.net/sya2lhc.css">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header class="site-header">
@@ -16,9 +16,11 @@
         <span class="brand-eyebrow">Community Projects</span>
       </a>
       <nav class="nav-actions" aria-label="Links">
-        <a class="btn-outline" href="#multitouch">MultiTouch Bootloader</a>
+        <a class="btn-outline" href="https://github.com/Synthux-Academy/community-instruments/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Add your project</a>
+        <a class="btn-outline" href="https://synthux-academy.github.io/residency-2026/" target="_blank" rel="noopener noreferrer">Residency 2026 ↗</a>
         <a class="btn-outline" href="https://www.synthux.academy/firmware" target="_blank" rel="noopener noreferrer">Synthux Firmware ↗</a>
         <a class="btn-outline" href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
+        <a class="btn-solid" href="#multitouch">MultiTouch Bootloader</a>
       </nav>
     </div>
   </header>
@@ -101,9 +103,10 @@
 
     <footer>
       <p>
-        <a href="multitouch_boot.bin" download="multitouch_boot.bin">multitouch_boot.bin</a> ·
+        <a href="https://github.com/Synthux-Academy/community-instruments/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Add your project</a> ·
+        <a href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">Source on GitHub</a> ·
         <a href="catalog/catalog.json">catalog.json</a> ·
-        <a href="https://github.com/Synthux-Academy/community-instruments" target="_blank" rel="noopener noreferrer">community-instruments</a>
+        <a href="multitouch_boot.bin" download="multitouch_boot.bin">multitouch_boot.bin</a>
       </p>
     </footer>
   </div>
@@ -118,10 +121,10 @@
 
       <div id="dlgMultiBody">
         <div class="notice">
-          <p><strong>Step 1 (first time only) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
+          <p><strong>Step 1 (first time / bootloader update) · Install MultiTouch Bootloader</strong> <span id="dlgBootVerNote"></span></p>
           <ol>
             <li>Hold <strong>BOOT</strong> on Daisy Seed, tap <strong>RESET</strong>, then release <strong>BOOT</strong>.</li>
-            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device.</li>
+            <li>Click <strong>Install MultiTouch Bootloader</strong> and pick the DFU device. It will reboot straight into Update Mode.</li>
           </ol>
           <div class="flashgo">
             <button type="button" id="btnFlashBoot">Install MultiTouch Bootloader</button>
@@ -133,8 +136,7 @@
         <div class="notice">
           <p><strong>Step 2 · Install Firmwares (<span id="dlgPackSize">0 MB</span>)</strong></p>
           <ol>
-            <li>If Touch II booted an existing firmware, tap <strong>RESET</strong> and hold <strong>P10 + P11</strong> (within 1s) for the voice menu — a blank Touch II enters Update Mode automatically.</li>
-            <li>Click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
+            <li>After Step 1 completes (or anytime in the voice menu via <strong>P10 + P11</strong> on <strong>RESET</strong>), click <strong>Install Firmwares</strong> and select <em>MultiTouch Bootloader</em>.</li>
           </ol>
           <div class="flashgo">
             <button type="button" class="primary" id="btnFlashPack">Install Firmwares</button>
@@ -184,9 +186,9 @@
     </div>
   </dialog>
 
-  <script src="vendor/webdfu/dfu.js?v=10"></script>
-  <script src="vendor/webdfu/dfuse.js?v=10"></script>
-  <script src="packer.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="vendor/webdfu/dfu.js?v=11"></script>
+  <script src="vendor/webdfu/dfuse.js?v=11"></script>
+  <script src="packer.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

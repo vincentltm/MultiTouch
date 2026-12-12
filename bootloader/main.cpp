@@ -165,8 +165,11 @@ void BootMenuAudioCallback(AudioHandle::InputBuffer,
 // ============================================================================
 // Minimal MPR121 Driver with Bus Recovery, Repeated-START, & Cold/Warm Detection
 // ============================================================================
-constexpr uint8_t  kMpr121Addr = 0x5A;
-constexpr uint32_t kCalibMagic = 0x4D43414Cu; // "MCAL"
+constexpr uint8_t  kMpr121Addr       = 0x5A;
+constexpr uint32_t kCalibMagic       = 0x4D43414Cu; // "MCAL"
+constexpr uint32_t kBootStampOffset  = tml::kCalibOffset + 0x800u; // 0x03E800
+constexpr uint32_t kBootStampMagic   = 0x4D544256u; // "MTBV"
+constexpr uint32_t kBootVersionStamp = 0x00020200u; // v2.2
 
 struct __attribute__((packed)) PadCalibData {
     uint32_t magic;
@@ -298,12 +301,40 @@ void SavePadCalibIfBlank(const uint16_t filt[12]) {
     for (int i = 0; i < 12; ++i) cal.idle_filt[i] = filt[i];
     cal.crc32 = tml::Crc32(&cal, sizeof(PadCalibData) - sizeof(uint32_t));
 
+    uint32_t stamp[2] = {kBootStampMagic, kBootVersionStamp};
     g_hw.qspi.Erase(tml::kCalibOffset, tml::kCalibOffset + tml::kCalibBytes);
     g_hw.qspi.Write(tml::kCalibOffset, sizeof(cal), reinterpret_cast<uint8_t*>(&cal));
+    g_hw.qspi.Write(kBootStampOffset, sizeof(stamp), reinterpret_cast<uint8_t*>(stamp));
     EnsureQspiMemoryMapped();
     SCB_InvalidateDCache_by_Addr(
         reinterpret_cast<uint32_t*>(tml::kQspiMappedBase + tml::kCalibOffset),
         tml::kCalibBytes);
+}
+
+// Returns true once immediately after flashing a new bootloader version (even if QSPI already holds a pack)
+bool CheckFirstBootAfterBootloaderFlash() {
+    EnsureQspiMemoryMapped();
+    const auto* words = reinterpret_cast<const uint32_t*>(tml::kQspiMappedBase + kBootStampOffset);
+    if (words[0] == kBootStampMagic && words[1] == kBootVersionStamp) {
+        return false;
+    }
+    PadCalibData cal{};
+    bool has_cal = LoadPadCalib(cal);
+    uint32_t stamp[2] = {kBootStampMagic, kBootVersionStamp};
+    if (words[0] == 0xFFFFFFFFu && words[1] == 0xFFFFFFFFu) {
+        g_hw.qspi.Write(kBootStampOffset, sizeof(stamp), reinterpret_cast<uint8_t*>(stamp));
+    } else {
+        g_hw.qspi.Erase(tml::kCalibOffset, tml::kCalibOffset + tml::kCalibBytes);
+        if (has_cal) {
+            g_hw.qspi.Write(tml::kCalibOffset, sizeof(cal), reinterpret_cast<uint8_t*>(&cal));
+        }
+        g_hw.qspi.Write(kBootStampOffset, sizeof(stamp), reinterpret_cast<uint8_t*>(stamp));
+    }
+    EnsureQspiMemoryMapped();
+    SCB_InvalidateDCache_by_Addr(
+        reinterpret_cast<uint32_t*>(tml::kQspiMappedBase + tml::kCalibOffset),
+        tml::kCalibBytes);
+    return true;
 }
 
 uint16_t ReadTouchMask(I2CHandle& i2c) {
@@ -960,10 +991,11 @@ int main() {
         RunUsbDfuMode(GetValidPack() != nullptr);
     }
 
-    // 4. Verify QSPI has a valid 10-slot Pack Image; if blank/first install, open USB DFU automatically!
+    // 4. Verify QSPI has a valid Pack Image AND check if bootloader was just updated/installed.
+    //    If newly flashed or blank QSPI, enter USB DFU automatically so Step 2 works right away!
     const tml::PackHeader* hdr = GetValidPack();
-    if (!hdr) {
-        RunUsbDfuMode(false);
+    if (!hdr || CheckFirstBootAfterBootloaderFlash()) {
+        RunUsbDfuMode(hdr != nullptr);
     }
 
     // 5. Check if P10 + P11 are held on Reset -> enter interactive Spoken Boot Menu!
